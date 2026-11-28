@@ -29,8 +29,6 @@ true. Trace every package fact to its npm README, type declarations and changelo
 
 ## Rules
 
-- README.md, the skills, and the Cursor rules are text a reader sees in a public repository: a
-  change to them merges only with the operator's words (#2).
 - Workflows call cosyte/.github at the one published `workflows-*` reference, never `@main`, and
   pin every action by full SHA with its version comment (#1).
 - The scripts use Node's standard library only, so CI installs nothing and Dependabot watches
