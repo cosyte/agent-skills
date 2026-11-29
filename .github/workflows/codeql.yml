@@ -5,7 +5,7 @@ name: CodeQL
 # scripts under scripts/, and `actions` for the workflows under .github/workflows/.
 #
 # No `timeout-minutes` here: a job that calls a reusable workflow cannot set one. The timeout
-# belongs to the shared job, and arrives when this caller moves to a reference that has it.
+# belongs to the shared job, which sets it at the reference named below.
 
 on:
   push:
@@ -29,6 +29,6 @@ jobs:
       security-events: write # upload the SARIF to the Security tab
       contents: read # required to resolve the reusable workflow
       actions: read # read this run's workflow metadata, which the SARIF upload attaches
-    uses: cosyte/.github/.github/workflows/codeql.yml@workflows-2026-11-08-c0db8d8e5927
+    uses: cosyte/.github/.github/workflows/codeql.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
     with:
       languages: '["actions", "javascript-typescript"]'
