@@ -15,3 +15,6 @@ updates:
     ignore:
       # Kept identical to every Cosyte repository's Dependabot file; this repo does not use it.
       - dependency-name: reviewdog/action-actionlint
+      # The shared workflows are called at one published reference, moved by hand in every
+      # workflow at once. Dependabot would move each caller alone, to a commit nobody published.
+      - dependency-name: "cosyte/.github*"
