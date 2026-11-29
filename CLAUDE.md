@@ -2,22 +2,14 @@
 
 Our Agent Skills for the `@cosyte` packages: one skill per library plus the `cosyte` router, a
 Claude plugin manifest, and Cursor rules generated from the skills. AGENTS.md, imported here, holds
-the build, the check, and the data rule. This card adds what CI requires, the hazard, and the rules
-that bind here.
+the build, the gate, and the data rule. This card adds the hazard and the rules that bind here.
 
 @AGENTS.md
 
 ## Gate
 
-Required checks: `check` (ci.yml) and `pr-title / conventional-commits`. Not required, but red if
-they fail: `actionlint` and CodeQL. Scorecard runs on `main` only. From the repo root:
-
-```sh
-node scripts/build-cursor-rules.mjs   # after editing a skill
-node scripts/check.mjs
-node scripts/check.mjs --live
-actionlint
-```
+The gate is under `## The gate` in AGENTS.md, in the order CI runs it. After editing a skill, the
+generated Cursor rules must be rebuilt first, or the check fails on them.
 
 ## Hazard: an agent acts on what a skill says
 

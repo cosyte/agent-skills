@@ -2,7 +2,9 @@
 
 This repository holds Agent Skills for Cosyte's `@cosyte` npm packages, TypeScript libraries for
 healthcare data standards. The first section is a routing summary you can copy into your own
-project's `AGENTS.md`. The second is for agents working on this repository.
+project's `AGENTS.md`. The rest is for agents working on this repository: commands and rules
+only. An explanation of how something works belongs in `docs-content/`, the pages docs.cosyte.com
+renders.
 
 ## Which skill to use
 
@@ -39,21 +41,55 @@ Rules that hold for every package:
 - Do not rely on a path a skill lists as a known defect.
 - Documentation for every package: https://docs.cosyte.com/
 
-## Working on this repository
+## Build and test
+
+Use Node.js 22 or later. There is nothing to install: the scripts use Node's standard library only.
 
 - Each skill is `skills/<name>/SKILL.md`, with longer material in `skills/<name>/references/`.
   Frontmatter uses only the Agent Skills spec keys (`name`, `description`, `license`, `metadata`),
   and `name` equals the folder name.
-- Facts about a package come only from its published npm README, type declarations and changelog
-  at the version in `metadata.version`, or from the docs.cosyte.com page the README links for that
-  topic. Never add a capability those sources do not state.
-- `.cursor/rules/*.mdc` are generated. Edit the skill, then run `node scripts/build-cursor-rules.mjs`.
+- `.cursor/rules/*.mdc` are generated. After editing a skill, run
+  `node scripts/build-cursor-rules.mjs` and commit what it wrote.
 - `docs-content/` holds the documentation pages, one per skill at `docs-content/<name>.md`, each
   listed under Reference in `docs-content/sidebars.json`. A new skill gets a page; a change to a
   skill's description, install line or minimal example changes its page too.
-- Run `node scripts/check.mjs` before every commit; CI runs it and `node scripts/check.mjs --live`.
-  It needs Node 22 or later and no install step.
+
+## The gate
+
+Run these from the repository root before you push, in the order CI runs them.
+
+The `check` job of `ci.yml`:
+
+```sh
+node scripts/check.mjs
+node scripts/check.mjs --live
+```
+
+The first checks against the committed npm snapshot and never touches the network; the second asks
+the npm registry. The `actionlint` workflow, when the change touches `.github/workflows/`:
+
+```sh
+actionlint
+```
+
+## Rules
+
+- Facts about a package come only from its published npm README, type declarations and changelog
+  at the version in `metadata.version`, or from the docs.cosyte.com page the README links for that
+  topic. Never add a capability those sources do not state.
+- Synthetic data only. Real patient data never enters this repository: not in a skill, an
+  example, a page, an issue, or a commit.
 - Writing rules: "we" voice, plain and precise, no hype, no exclamation marks. Cosyte with a
   capital C except in identifiers. No em dashes or en dashes in any form; write ranges with "to".
   Make no compliance claims about software.
-- Commits use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`).
+
+`CLAUDE.md` holds the rules that bind changes here and the failure behind each.
+
+## Contributing
+
+Contributions follow the organization's
+[contributing guide](https://github.com/cosyte/.github/blob/main/CONTRIBUTING.md). A pull request
+title is `type(scope): description`, where the type is one of `feat`, `fix`, `docs`, `chore`,
+`ci`, `build`, `refactor`, `test`, `perf`, `revert`, or `style` and the scope is required, for
+example `docs(hl7): name the warning codes`. The body has the sections What, Why, Proof, and
+Choices.
