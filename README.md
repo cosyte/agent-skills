@@ -168,13 +168,15 @@ into your project's `AGENTS.md`.
 ### Pin the packages the skills name
 
 The skills tell an agent to install `@cosyte` packages, and every one of them is below 1.0. Below
-1.0 a break can ship in a patch release, so a caret range such as `^0.1.10` does not protect a
-consumer. Install the exact version a skill was checked against (its `metadata.version`), with
-`--save-exact` so `package.json` records no range:
+1.0 a break can ship in a patch release, so a caret range does not protect a consumer. Install with
+`--save-exact`, so `package.json` records the exact version and no range:
 
 ```bash
-npm install --save-exact @cosyte/hl7@0.1.10
+npm install --save-exact @cosyte/hl7
 ```
+
+To install the version a skill was checked against, add its `metadata.version` after the package
+name, as `@cosyte/hl7@<version>`.
 
 ### The MCP server
 
