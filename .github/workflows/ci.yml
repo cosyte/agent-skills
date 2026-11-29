@@ -3,6 +3,8 @@ name: CI
 # One job. `scripts/check.mjs` has no dependencies, so there is nothing to install.
 # The first step checks against the committed npm snapshot and never touches the network;
 # the second asks the npm registry, so a package that disappears or a new release shows up.
+# The PHI scan is the shared one from @cosyte/script-utils, run through npx at one exact version,
+# because this repository has no package.json. It reads scripts/phi-allow-list.txt.
 
 on:
   push:
@@ -33,6 +35,20 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
+
+      # The scan's sweep leaves Markdown out, and nearly every file here is Markdown, so the second
+      # run names each tracked Markdown file, which the scan then reads.
+      - name: PHI scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx -y @cosyte/script-utils@0.1.16 phi-scan
+          mapfile -t markdown < <(git ls-files -- '*.md')
+          if [ "${#markdown[@]}" -eq 0 ]; then
+            echo "::error::no tracked Markdown file found"
+            exit 1
+          fi
+          npx -y @cosyte/script-utils@0.1.16 phi-scan "${markdown[@]}"
 
       - name: Check skills, rules and prose (snapshot)
         run: node scripts/check.mjs

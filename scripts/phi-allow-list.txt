@@ -1,0 +1,11 @@
+# scripts/phi-allow-list.txt
+#
+# The allow list the shared PHI scan (`cosyte-phi-scan` from @cosyte/script-utils) reads. Each line
+# declares one value synthetic, so the scan does not report it. The skills and pages hold no value
+# that needs declaring today, so the list is empty: every SSN shape and every email address the scan
+# finds is reported.
+#
+# Format: `<TAG> <value>` per line. `#` comments and blank lines are ignored.
+#   EMAILDOMAIN <domain>   an email domain that may appear
+#   ID <value>             a synthetic identifier, such as an SSN shape
+#   PHONE <number>         a phone number, inside 555-0100 to 555-0199 only

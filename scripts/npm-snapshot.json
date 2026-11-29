@@ -32,6 +32,9 @@
     "@cosyte/ncpdp": {
       "latest": "0.1.7"
     },
+    "@cosyte/script-utils": {
+      "latest": "0.1.16"
+    },
     "@cosyte/synth": {
       "latest": "0.1.6"
     },
