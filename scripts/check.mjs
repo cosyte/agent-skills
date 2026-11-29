@@ -12,13 +12,12 @@
 //   2. The skill set is exactly the expected one (anti-vacuity: a check that read nothing fails).
 //   3. Every @cosyte package named anywhere exists on npm (snapshot, or live with --live), and
 //      each skill's metadata.version matches the snapshot.
-//   4. No em dash or en dash in any file, in any spelling: the characters themselves, percent
-//      encoding, backslash-u escapes, and named, decimal or hex HTML entities.
-//   5. No claim that software is compliant with HIPAA, in any spacing or hyphenation.
-//   6. Relative links in skills resolve, the Cursor rules match their skills, and the plugin
+//   4. No claim that software is compliant with HIPAA, in any spacing or hyphenation.
+//   5. Relative links in skills resolve, the Cursor rules match their skills, and the plugin
 //      manifests parse.
 //
-// The patterns in this file are assembled from pieces so that the file does not match itself.
+// Dashes are not checked here: CI runs the shared dash gate from @cosyte/script-utils.
+// The claim pattern is assembled from pieces so that the file does not match itself.
 
 import { readdirSync, readFileSync, writeFileSync, statSync, existsSync } from "node:fs";
 import { join, relative, dirname, extname } from "node:path";
@@ -51,21 +50,8 @@ const fail = (msg) => errors.push(msg);
 const warn = (msg) => warnings.push(msg);
 
 // ---------------------------------------------------------------------------------------------
-// Dash and claim patterns, built from parts.
+// The claim pattern, built from parts.
 
-const EM = String.fromCodePoint(0x2014);
-const EN = String.fromCodePoint(0x2013);
-const BS = "\\";
-const DASH_PATTERNS = [
-  { label: "em dash character", re: new RegExp(EM, "u") },
-  { label: "en dash character", re: new RegExp(EN, "u") },
-  { label: "percent-encoded dash", re: new RegExp("%e2%80%9" + "[34]", "i") },
-  { label: "backslash-u dash escape", re: new RegExp(BS + BS + "u" + "\\{?0*201" + "[34]\\}?", "i") },
-  { label: "backslash-x dash escape", re: new RegExp(BS + BS + "x" + "\\{0*201" + "[34]\\}", "i") },
-  { label: "named dash entity", re: new RegExp("&" + "(?:m|n)dash;", "i") },
-  { label: "decimal dash entity", re: new RegExp("&#" + "0*821" + "[12];", "i") },
-  { label: "hex dash entity", re: new RegExp("&#x" + "0*201" + "[34];", "i") },
-];
 const CLAIM_PATTERN = new RegExp("hipaa" + "[\\s_-]*" + "compliant", "i");
 
 // ---------------------------------------------------------------------------------------------
@@ -267,23 +253,18 @@ if (live && !updateSnapshot) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 4 and 5. Dashes and claims, in every text file, plus file names.
+// 4. Claims, in every text file.
 
-for (const file of allFiles) {
-  const rel = relative(ROOT, file);
-  for (const { label, re } of DASH_PATTERNS) if (re.test(rel)) fail(`${rel}: ${label} in the file name`);
-}
 for (const file of textFiles) {
   const rel = relative(ROOT, file);
   const lines = readFileSync(file, "utf8").split("\n");
   lines.forEach((line, i) => {
-    for (const { label, re } of DASH_PATTERNS) if (re.test(line)) fail(`${rel}:${i + 1}: ${label}`);
     if (CLAIM_PATTERN.test(line)) fail(`${rel}:${i + 1}: compliance claim about HIPAA`);
   });
 }
 
 // ---------------------------------------------------------------------------------------------
-// 6. Links, Cursor rules, plugin manifests.
+// 5. Links, Cursor rules, plugin manifests.
 
 const LINK_RE = /\]\((?!https?:|#|mailto:)([^)\s#]+)(?:#[^)\s]*)?\)/g;
 for (const file of textFiles.filter((f) => f.endsWith(".md"))) {
@@ -336,7 +317,7 @@ for (const manifest of [".claude-plugin/marketplace.json", ".claude-plugin/plugi
 
 console.log(`skills found: ${skillDirs.length} of ${EXPECTED_SKILL_COUNT} expected, frontmatter parsed: ${skills.length}`);
 console.log(`cursor rules checked: ${ruleFiles.length}`);
-console.log(`text files scanned for dashes and claims: ${textFiles.length}`);
+console.log(`text files scanned for claims: ${textFiles.length}`);
 console.log(`@cosyte packages named: ${named.size} (${[...named.keys()].sort().join(", ")})`);
 console.log(`npm check: ${updateSnapshot ? "registry (snapshot rewritten)" : live ? "snapshot and live registry" : `snapshot of ${snapshot?.fetched ?? "none"}`}`);
 for (const w of warnings) console.log(`warning: ${w}`);

@@ -63,12 +63,15 @@ The `check` job of `ci.yml`:
 ```sh
 npx -y @cosyte/script-utils@0.1.16 phi-scan
 npx -y @cosyte/script-utils@0.1.16 phi-scan $(git ls-files -- '*.md')
+npx -y @cosyte/script-utils@0.1.16 no-emdash
+npx -y @cosyte/script-utils@0.1.16 claude-card
 node scripts/check.mjs
 node scripts/check.mjs --live
 ```
 
 The PHI scan reads `scripts/phi-allow-list.txt`, where a synthetic value is declared. Its sweep
-leaves Markdown out, so the second run names the tracked Markdown files. The first
+leaves Markdown out, so the second run names the tracked Markdown files. The dash gate reads
+tracked files only, so run it after `git add`. The first
 `check.mjs` run checks against the committed npm snapshot and never touches the network; the second
 asks the npm registry. The `actionlint` workflow, when the change touches `.github/workflows/`:
 

@@ -208,9 +208,10 @@ changelog at the version the skill names, or from the page on docs.cosyte.com th
 for that topic. Known defects come from our own defect tracking and are each confirmed
 against the published package before they are listed.
 
-CI runs the shared PHI scan from `@cosyte/script-utils` over every tracked file, Markdown
-included, then `node scripts/check.mjs`, on every pull request and on every push to `main`. The
-check confirms that:
+CI runs three shared gates from `@cosyte/script-utils` (the PHI scan over every tracked file,
+Markdown included, the dash gate, and the `CLAUDE.md` card check), then `node scripts/check.mjs`,
+on every pull request and on every push to `main`. The dash gate fails on an em dash or an en dash
+in any spelling, in any tracked file or file name. The check confirms that:
 
 - every `SKILL.md` has frontmatter the Agent Skills spec accepts, with a name that matches its
   folder and a description that says when to use it;
@@ -218,8 +219,7 @@ check confirms that:
   skill;
 - every `@cosyte` package named anywhere exists on npm (against `scripts/npm-snapshot.json`, and
   against the live registry with `--live`), and each skill's version matches the snapshot;
-- no file contains an em dash or an en dash in any spelling, and no file claims that software is
-  compliant with HIPAA;
+- no file claims that software is compliant with HIPAA;
 - every relative link resolves and the plugin manifests parse.
 
 To change a skill, edit `skills/<name>/SKILL.md`, then run:
