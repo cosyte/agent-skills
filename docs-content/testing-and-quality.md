@@ -25,8 +25,7 @@ uses Node's standard library only. It checks that:
   the one generated from its skill;
 - every `@cosyte` package named in any file exists in the committed npm snapshot, and each skill's
   `metadata.version` is that package's latest version there;
-- no file contains an em dash or an en dash in any spelling, and no file claims that software is
-  compliant with HIPAA;
+- no file claims that software is compliant with HIPAA;
 - every relative link in a Markdown file resolves, and the Claude plugin manifests parse.
 
 A second CI step, `node scripts/check.mjs --live`, asks the npm registry about every package
@@ -38,7 +37,8 @@ Before it, the same CI job runs the shared PHI scan from `@cosyte/script-utils`,
 exact version. It reports an SSN shape or an email address that `scripts/phi-allow-list.txt` does
 not declare synthetic, naming the file and the rule, never the value. Its sweep of the repository
 leaves Markdown out, so a second run names every tracked Markdown file, which is every skill and
-every page.
+every page. The same job then runs the shared dash gate, which fails on an em dash or an en dash
+in any spelling in a tracked file or its name, and the `CLAUDE.md` card check.
 
 Beside it, CI runs `actionlint` on the workflows and CodeQL, and a pull request title must follow
 Conventional Commits.

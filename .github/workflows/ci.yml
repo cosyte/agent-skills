@@ -3,8 +3,9 @@ name: CI
 # One job. `scripts/check.mjs` has no dependencies, so there is nothing to install.
 # The first step checks against the committed npm snapshot and never touches the network;
 # the second asks the npm registry, so a package that disappears or a new release shows up.
-# The PHI scan is the shared one from @cosyte/script-utils, run through npx at one exact version,
-# because this repository has no package.json. It reads scripts/phi-allow-list.txt.
+# The PHI scan, the dash gate and the card check are the shared ones from @cosyte/script-utils,
+# run through npx at one exact version, because this repository has no package.json. The PHI scan
+# reads scripts/phi-allow-list.txt.
 
 on:
   push:
@@ -49,6 +50,12 @@ jobs:
             exit 1
           fi
           npx -y @cosyte/script-utils@0.1.16 phi-scan "${markdown[@]}"
+
+      - name: No em or en dash in tracked files and their names
+        run: npx -y @cosyte/script-utils@0.1.16 no-emdash
+
+      - name: CLAUDE.md card
+        run: npx -y @cosyte/script-utils@0.1.16 claude-card
 
       - name: Check skills, rules and prose (snapshot)
         run: node scripts/check.mjs
