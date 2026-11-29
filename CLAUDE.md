@@ -23,5 +23,5 @@ true. Trace every package fact to its npm README, type declarations and changelo
 
 - Workflows call cosyte/.github at the one published `workflows-*` reference, never `@main`, and
   pin every action by full SHA with its version comment (#1).
-- The scripts use Node's standard library only, so CI installs nothing and Dependabot watches
-  Actions alone (2026-11-07).
+- The scripts use Node's standard library only, so there is no package.json and Dependabot
+  watches Actions alone. The shared gates run through npx at one exact version (2026-11-07).

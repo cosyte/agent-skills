@@ -210,8 +210,9 @@ changelog at the version the skill names, or from the page on docs.cosyte.com th
 for that topic. Known defects come from our own defect tracking and are each confirmed
 against the published package before they are listed.
 
-`node scripts/check.mjs` runs in CI on every pull request and on every push to `main`. It checks
-that:
+CI runs the shared PHI scan from `@cosyte/script-utils` over every tracked file, Markdown
+included, then `node scripts/check.mjs`, on every pull request and on every push to `main`. The
+check confirms that:
 
 - every `SKILL.md` has frontmatter the Agent Skills spec accepts, with a name that matches its
   folder and a description that says when to use it;

@@ -15,7 +15,7 @@ rules.
 ## What the check covers
 
 `node scripts/check.mjs` runs in CI on every pull request, on every push to `main`, and weekly. It
-uses Node's standard library only, so CI installs nothing. It checks that:
+uses Node's standard library only. It checks that:
 
 - every `SKILL.md` has front matter the Agent Skills specification accepts: a `name` that matches
   its folder and follows the length and character rules, a `description` of at most 1,024
@@ -33,6 +33,12 @@ A second CI step, `node scripts/check.mjs --live`, asks the npm registry about e
 named. It fails when one does not exist, and warns when a package has released past the snapshot,
 which is our cue to review its skill (see [Change a skill after a package release](./change-a-skill.md)).
 The check fails when it scanned too few files, so a run that read nothing cannot pass.
+
+Before it, the same CI job runs the shared PHI scan from `@cosyte/script-utils`, through npx at one
+exact version. It reports an SSN shape or an email address that `scripts/phi-allow-list.txt` does
+not declare synthetic, naming the file and the rule, never the value. Its sweep of the repository
+leaves Markdown out, so a second run names every tracked Markdown file, which is every skill and
+every page.
 
 Beside it, CI runs `actionlint` on the workflows and CodeQL, and a pull request title must follow
 Conventional Commits.
