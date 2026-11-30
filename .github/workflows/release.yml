@@ -1,0 +1,95 @@
+# Cuts a release from a version tag, so docs.cosyte.com can mount the pages in docs-content/. There
+# is no package to publish: the skills are installed from this repository, not from a registry.
+#
+# To release: push the tag vMAJOR.MINOR.PATCH on a commit of main. This workflow then:
+#
+#   1. checks the tag is vMAJOR.MINOR.PATCH and on main;
+#   2. runs the skills check on the tagged commit, against the committed npm snapshot and against
+#      the registry, as ci.yml does;
+#   3. fills the "Current numbers" sections of the two quality pages from the check
+#      (scripts/release-numbers.mjs), in the working tree only;
+#   4. builds docs-content.tar.gz (scripts/pack-docs.sh);
+#   5. creates the GitHub release for the tag, with notes GitHub writes from the pull requests merged
+#      since the last release, and the archive attached;
+#   6. sends docs.cosyte.com its package-released dispatch, with DOCS_REPO_DISPATCH_TOKEN, when that
+#      secret is set. A dispatch sent with the job's own token would start no workflow there.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the GitHub release and attach its archive
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The tag is a version on main
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::${TAG} is not vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::${TAG} is not on main"
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Check skills, rules and prose (snapshot)
+        run: node scripts/check.mjs
+
+      - name: Check every named package on the npm registry (live)
+        run: node scripts/check.mjs --live
+
+      - name: Fill in the quality pages' current numbers
+        run: node scripts/release-numbers.mjs --commit "$GITHUB_SHA"
+
+      - name: Build docs-content.tar.gz
+        run: scripts/pack-docs.sh "${RUNNER_TEMP}/dist-artifacts"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes \
+            "${RUNNER_TEMP}/dist-artifacts/docs-content.tar.gz"
+
+      - name: Tell docs.cosyte.com
+        env:
+          DISPATCH_TOKEN: ${{ secrets.DOCS_REPO_DISPATCH_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DISPATCH_TOKEN" ]; then
+            echo "::notice::DOCS_REPO_DISPATCH_TOKEN is not set: the docs site picks this release up on its next build."
+            exit 0
+          fi
+          printf '{"event_type":"package-released","client_payload":{"package":"agent-skills","version":"%s"}}' "$VERSION" \
+            | GH_TOKEN="$DISPATCH_TOKEN" gh api --method POST repos/cosyte/docs/dispatches --input -

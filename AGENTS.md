@@ -53,6 +53,10 @@ Use Node.js 22 or later. There is nothing to install: the scripts use Node's sta
 - `docs-content/` holds the documentation pages, one per skill at `docs-content/<name>.md`, each
   listed under Reference in `docs-content/sidebars.json`. A new skill gets a page; a change to a
   skill's description, install line or minimal example changes its page too.
+- A release is a `vMAJOR.MINOR.PATCH` tag on `main`. `release.yml` runs the check, fills the
+  "Current numbers" sections (`node scripts/release-numbers.mjs --commit <sha>`, working tree
+  only), packs `docs-content/` (`scripts/pack-docs.sh`) and attaches `docs-content.tar.gz` to the
+  GitHub release for docs.cosyte.com. Never commit the filled sections.
 
 ## The gate
 
