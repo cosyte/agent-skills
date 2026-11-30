@@ -110,12 +110,14 @@ true true false
   `resolveNdc`, `approximateMatch` (opt-in, results marked `approximate: true`).
 - `TerminologyError` (`code` from `TERMINOLOGY_FATAL_CODES`, typed `TerminologyFatalCode`; the 0.1
   names `FATAL_CODES` and `FatalCode` are deprecated aliases in 0.2.0) for unusable input; the code
-  strings did not change. `DIAGNOSTIC_CODES` for typed
-  outcomes and load warnings.
+  strings did not change. Since 0.2.1 it is also thrown, with `TERM_MODEL_IMMUTABLE`, for `set`,
+  `delete` or `clear` on a loaded model's lookup map, where a `TypeError` was thrown before, and by
+  `reduce`, with one of three `TERM_UCUM_*` codes, for a unit node you assembled yourself. `DIAGNOSTIC_CODES` for typed outcomes and load
+  warnings.
 
 ## Limits and known defects
 
-We have no known defects on record for 0.2.0. The README states these limits:
+We have no known defects on record for 0.2.1. The README states these limits:
 
 - **No code-system release is bundled.** SNOMED CT, CPT, LOINC, UMLS/RxNorm, the CMS GEM files, the
   NLM complex-map refset and VSAC value sets are bring-your-own, under their steward's terms. The

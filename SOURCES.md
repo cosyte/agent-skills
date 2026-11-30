@@ -96,7 +96,7 @@ name says it is deprecated. The `cosyte-synth` blocks ran with `@cosyte/synth` 0
 | `@cosyte/dicom` | 0.2.1 | cosyte-dicom | https://docs.cosyte.com/dicom/intro |
 | `@cosyte/ncpdp` | 0.2.0 | cosyte-ncpdp | https://docs.cosyte.com/ncpdp/intro |
 | `@cosyte/astm` | 0.2.0 | cosyte-astm | https://docs.cosyte.com/astm/intro |
-| `@cosyte/terminology` | 0.2.0 | cosyte-terminology | https://docs.cosyte.com/terminology/intro |
+| `@cosyte/terminology` | 0.2.1 | cosyte-terminology | https://docs.cosyte.com/terminology/intro |
 | `@cosyte/transform` | 0.3.0 | cosyte-transform | https://docs.cosyte.com/transform/intro |
 | `@cosyte/deid` | 0.2.21 | cosyte-deid | https://docs.cosyte.com/deid/intro |
 | `@cosyte/synth` | 0.1.16 | cosyte-synth | https://docs.cosyte.com/synth/intro |
