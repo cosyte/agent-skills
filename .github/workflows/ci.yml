@@ -3,9 +3,9 @@ name: CI
 # One job. `scripts/check.mjs` has no dependencies, so there is nothing to install.
 # The first step checks against the committed npm snapshot and never touches the network;
 # the second asks the npm registry, so a package that disappears or a new release shows up.
-# The PHI scan, the dash gate and the card check are the shared ones from @cosyte/script-utils,
-# run through npx at one exact version, because this repository has no package.json. The PHI scan
-# reads scripts/phi-allow-list.txt.
+# The PHI scan, the dash gate, the card check and the docs-content check are the shared ones from
+# @cosyte/script-utils, run through npx at one exact version, because this repository has no
+# package.json. The PHI scan reads scripts/phi-allow-list.txt.
 
 on:
   push:
@@ -56,6 +56,11 @@ jobs:
 
       - name: CLAUDE.md card
         run: npx -y @cosyte/script-utils@0.1.19 claude-card
+
+      # The pages docs.cosyte.com renders from docs-content/: sidebar shape, front matter, required
+      # pages, and what each page's kind asks of it.
+      - name: docs-content structure
+        run: npx -y @cosyte/script-utils@0.1.19 docs-content
 
       - name: Check skills, rules and prose (snapshot)
         run: node scripts/check.mjs

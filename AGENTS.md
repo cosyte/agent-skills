@@ -69,6 +69,7 @@ npx -y @cosyte/script-utils@0.1.19 phi-scan
 npx -y @cosyte/script-utils@0.1.19 phi-scan $(git ls-files -- '*.md')
 npx -y @cosyte/script-utils@0.1.19 no-emdash
 npx -y @cosyte/script-utils@0.1.19 claude-card
+npx -y @cosyte/script-utils@0.1.19 docs-content
 node scripts/check.mjs
 node scripts/check.mjs --live
 ```
