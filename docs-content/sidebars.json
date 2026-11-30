@@ -31,7 +31,8 @@
         "cosyte-deid",
         "cosyte-synth",
         "cosyte-cli",
-        "cosyte-dates"
+        "cosyte-dates",
+        "limitations"
       ]
     },
     { "type": "category", "label": "Troubleshooting", "items": ["troubleshooting"] },

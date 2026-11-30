@@ -67,4 +67,5 @@ prompt with its result.
 - [Quickstart](./quickstart.md): install the plugin in Claude Code and ask for your first parse.
 - [How agents use the skills](./how-agents-use-skills.md): how an agent picks a skill, and where the
   facts in each one come from.
+- [Limitations](./limitations.md): what the skills do not do.
 - The source: [cosyte/agent-skills](https://github.com/cosyte/agent-skills) on GitHub.
