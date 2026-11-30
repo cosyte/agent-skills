@@ -38,7 +38,9 @@ exact version. It reports an SSN shape or an email address that `scripts/phi-all
 not declare synthetic, naming the file and the rule, never the value. Its sweep of the repository
 leaves Markdown out, so a second run names every tracked Markdown file, which is every skill and
 every page. The same job then runs the shared dash gate, which fails on an em dash or an en dash
-in any spelling in a tracked file or its name, and the `CLAUDE.md` card check.
+in any spelling in a tracked file or its name, the `CLAUDE.md` card check, and the docs-content
+check, which holds these pages to the shape docs.cosyte.com renders: the sidebar, each page's front
+matter, the required pages, and what each page's kind asks of it.
 
 Beside it, CI runs `actionlint` on the workflows and CodeQL, and a pull request title must follow
 Conventional Commits. A separate job scans a pull request's title, body and commit messages for an

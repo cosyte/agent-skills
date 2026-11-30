@@ -210,9 +210,9 @@ changelog at the version the skill names, or from the page on docs.cosyte.com th
 for that topic. Known defects come from our own defect tracking and are each confirmed
 against the published package before they are listed.
 
-CI runs three shared gates from `@cosyte/script-utils` (the PHI scan over every tracked file,
-Markdown included, the dash gate, and the `CLAUDE.md` card check), then `node scripts/check.mjs`,
-on every pull request and on every push to `main`. The dash gate fails on an em dash or an en dash
+CI runs four shared gates from `@cosyte/script-utils` (the PHI scan over every tracked file,
+Markdown included, the dash gate, the `CLAUDE.md` card check, and the docs-content check), then
+`node scripts/check.mjs`, on every pull request and on every push to `main`. The dash gate fails on an em dash or an en dash
 in any spelling, in any tracked file or file name. The check confirms that:
 
 - every `SKILL.md` has frontmatter the Agent Skills spec accepts, with a name that matches its
