@@ -2,7 +2,7 @@
 id: what-is-safe-to-log
 title: What is safe to log
 sidebar_label: What is safe to log
-description: "What an agent's code may print or log when it reads healthcare data with the @cosyte packages, and the error and warning fields that hold raw input and must not be logged."
+description: "What an agent's code may print or log when it reads healthcare data with the @cosyte packages, and the error and warning fields that must not be logged."
 ---
 
 # What is safe to log
