@@ -22,7 +22,8 @@ or reconstruct real patient data for a fixture, a test, an example or a prompt.
 
 ## When an agent should use it
 
-- "Generate a test HL7 message", "I need a sample ADT or ORU", a fixture for a parser test.
+- "Generate a test HL7 message", "I need a sample ADT or ORU", a fixture for a parser test, an
+  acknowledgment for a message, or an animal patient for a veterinary feed.
 - "Make a fake patient", a FHIR Patient or Bundle, a fixture by US Core 6.1.0 profile name.
 - "A sample 837, 835 or 271", "a sample NCPDP claim or NewRx", "an ASTM result" or framed bytes.
 - A reproducible corpus from one seed for golden files or snapshot tests.
@@ -41,20 +42,23 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-synth`. The
 agent how to install the package:
 
 ```bash
-npm install @cosyte/synth @cosyte/hl7 @cosyte/fhir @cosyte/ccda @cosyte/x12 @cosyte/ncpdp @cosyte/astm
+npm install --save-exact @cosyte/synth @cosyte/hl7 @cosyte/fhir @cosyte/ccda @cosyte/x12 @cosyte/ncpdp @cosyte/astm @cosyte/deid
 ```
 
+- Pin the exact version: the README says a breaking change can ship in a patch release below 1.0,
+  so read the changelog before you move the pin.
 - The parsers and `@cosyte/deid` are optional peer dependencies, each needed only for its subpath:
   `@cosyte/synth/hl7`, `/fhir`, `/ccda`, `/x12`, `/ncpdp`, `/astm`, and `/deid` (which needs
-  `@cosyte/deid` plus the parsers for the formats it pairs). Install only what you generate. Since
-  0.1.6 the peer ranges are `@cosyte/hl7` `^0.1.8`, `@cosyte/fhir` `^0.1.8`, `@cosyte/ccda`
-  `^0.1.6`, `@cosyte/x12` `^0.1.10`, `@cosyte/ncpdp` `^0.1.6`, `@cosyte/astm` `^0.1.6` and
-  `@cosyte/deid` `^0.1.5`. The `@cosyte/deid` range does not admit the 0.2 line: npm refuses to
-  install `@cosyte/deid` 0.2 beside synth (`ERESOLVE`), so pair synth with `@cosyte/deid` 0.1.
-- Importing a subpath does not load its parser (since 0.1.6): the parser loads on the first call
-  that needs it, so a missing optional parser is named by that call's error, not by the import.
-- The core (`@cosyte/synth`: seeded PRNG and synthetic-value providers) has zero third-party
-  runtime dependencies. Dual ESM and CJS.
+  `@cosyte/deid` plus the parsers for the formats it pairs). Install only what you generate. Each
+  peer range accepts the 0.1 and the 0.2 line: `@cosyte/hl7` and `@cosyte/fhir`
+  `^0.1.8 || ^0.2.0`, `@cosyte/ccda`, `@cosyte/ncpdp` and `@cosyte/astm` `^0.1.6 || ^0.2.0`,
+  `@cosyte/x12` `^0.1.10 || ^0.2.0`, `@cosyte/deid` `^0.1.5 || ^0.2.0`.
+- Importing a subpath does not load its parser: the parser loads on the first call that needs it,
+  through `require`. A missing parser throws `SynthError` with `SYNTH_PEER_NOT_INSTALLED`, naming
+  the package to install. If you bundle code that uses synth, mark `@cosyte/synth` and the
+  `@cosyte/*` parsers external and install them beside the bundle.
+- Node.js `>=22.12.0`. The core (`@cosyte/synth`: seeded PRNG and synthetic-value providers) has
+  zero third-party runtime dependencies. Dual ESM and CJS.
 
 ## Example prompt
 
@@ -72,7 +76,7 @@ but the package, the API and the rules come from the skill.
 ```ts no-run copied from the skill, and this repository has no sample runner yet
 import { generateAdt, generateOru, generateHl7, hl7Corpus, roundTrip } from "@cosyte/synth/hl7";
 
-// Same seed gives a byte-identical message, on any machine, any run.
+// The same seed gives the same bytes on the same versions of @cosyte/synth and the parser.
 const adt = generateAdt({ seed: 12345, trigger: "A01" });
 const oru = generateOru({ seed: 12345 });
 
@@ -90,20 +94,18 @@ console.log(roundTrip(generateHl7("VXU^V04", 12345)).content.startsWith("MSH|"))
 
 What the README promises, and only that:
 
-- **Seeds.** The same seed yields byte-identical output on the same parser versions, on any
-  machine, any run. A hand-rolled seeded PRNG (`sfc32` seeded through `splitmix32`) drives every
-  draw and `Math.random` is lint-banned: "a seed determines the output, byte for byte, on the same
-  parser versions." A parser release can change the bytes: since 0.1.2 every C-CDA document is
-  built by `@cosyte/ccda` 0.1, so a C-CDA golden file committed from 0.1.1 has to be regenerated,
-  and since 0.1.6 every 271 carries the BHT segment `@cosyte/x12` 0.1.10 writes, so a 271 golden
-  file committed from an earlier release has to be regenerated too.
+- **Seeds.** The same seed yields byte-identical output on the same versions of `@cosyte/synth` and
+  the parser. A hand-rolled seeded PRNG (`sfc32` seeded through `splitmix32`) drives every draw and
+  `Math.random` is lint-banned. A synth or parser release can change the bytes: since 0.1.7 the
+  271 EB-08, the Telecom 442-E7 and the ASTM header sender are written differently, and since 0.1.8
+  every HL7 v2 message declares MSH-11 `T` (test), so regenerate golden files after an upgrade.
   Generated artifacts and `Corpus` results are deep-frozen.
 - **Spec-clean.** Built through the parser's own builder or serializer and fed back into that
   parser, it re-parses with zero warnings. `roundTrip(...).specClean` is `true` only for zero
   warnings and a byte-identical re-serialize. For FHIR it means validating under
   `validateResource` and conforming to the real US Core 6.1.0 profiles you supply (none bundled).
   This is the Cosyte parser's own judgment, not an independent check against each standard, so a
-  value at the wrong scale or position can still pass (see the defects below).
+  value at the wrong scale or position can still pass.
 - **Vendor quirks.** A quirk deviates the message structure so it round-trips to exactly one
   intended, stable warning code, and where a built-in public parser profile claims the deviation,
   it round-trips cleanly under it. A quirk changes shape, never provenance: no real-looking value.

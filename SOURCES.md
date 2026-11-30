@@ -65,63 +65,71 @@ All read on 2026-11-07.
 
 ## Packages
 
-Read on 2026-11-08 (UTC), and brought up to the latest version on npm on 2026-11-11 (UTC). For each
-package we read the README, the type declarations (`dist/**/*.d.ts`) and the changelog of the
-latest version on npm, from the registry document `https://registry.npmjs.org/@cosyte/<name>` and
-the tarball it lists. On 2026-11-11 we read each changelog from the version the skill named before
-to the latest, and changed the skill wherever an entry fixed a defect it listed or changed a
-behavior, an option or a range it stated. Where a README
-moved a section to docs.cosyte.com, we read that page in the package's repository at the release
-tag. Every capability, API name and limit in a skill comes from those sources. On 2026-11-11 we
-typechecked every TypeScript block in the skills (80 blocks) with `tsc --strict` against the
-declarations of the versions in the table below: the `cosyte-synth` blocks against `@cosyte/synth`
-0.1.6 with `@cosyte/deid` 0.1.5, which its peer range requires, and every other block against
-`@cosyte/deid` 0.2.3. We did not run the packages.
+Read on 2026-11-08 (UTC), brought up to the latest version on npm on 2026-11-11 (UTC), and brought
+up again on 2026-11-30 (UTC) to the versions in the table below, except `@cosyte/cli`, whose skill
+still names 0.1.8 and waits for its next release. For each package we read the README, the type
+declarations (`dist/**/*.d.ts`) and the changelog of the version in the table, from the tarball
+`npm pack` fetches; `@cosyte/fhir` ships no changelog in its tarball, so we read `CHANGELOG.md` in
+its repository at the `v0.2.0` tag. On 2026-11-30 we read each changelog from the version the skill
+named before to the version in the table, the migration table of each 0.2.0 or 0.3.0 entry row by
+row, and changed the skill wherever an entry renamed, removed or deprecated a name, changed a code,
+a default, an option or a range it stated, or fixed a defect it listed. Where a README moved a
+section to docs.cosyte.com, we read that page in the package's repository at the release tag. Every
+capability, API name and limit in a skill comes from those sources.
+
+On 2026-11-30 we also checked every name in a skill against the installed package: we installed the
+versions in the table together, typechecked every TypeScript block in the skills and the
+documentation pages with `tsc --strict` and listed every use of a name the declarations mark
+deprecated, and ran every block that needs no input of your own with Node.js against the installed
+packages, comparing what it printed with the output the skill shows. A skill that names a deprecated
+name says it is deprecated. The `cosyte-synth` blocks ran with `@cosyte/synth` 0.1.16 beside the
+0.2 line of each parser and `@cosyte/deid` 0.2.20.
 
 | Package | Version read | Skill | Documentation |
 | --- | --- | --- | --- |
-| `@cosyte/hl7` | 0.1.10 | cosyte-hl7 | https://docs.cosyte.com/hl7/intro |
-| `@cosyte/mllp` | 0.1.8 | cosyte-mllp | https://docs.cosyte.com/mllp/intro |
-| `@cosyte/x12` | 0.1.11 | cosyte-x12 | https://docs.cosyte.com/x12/intro |
-| `@cosyte/fhir` | 0.1.11 | cosyte-fhir | https://docs.cosyte.com/fhir/intro |
-| `@cosyte/ccda` | 0.1.6 | cosyte-ccda | https://docs.cosyte.com/ccda/intro |
-| `@cosyte/dicom` | 0.1.13 | cosyte-dicom | https://docs.cosyte.com/dicom/intro |
-| `@cosyte/ncpdp` | 0.1.7 | cosyte-ncpdp | https://docs.cosyte.com/ncpdp/intro |
-| `@cosyte/astm` | 0.1.7 | cosyte-astm | https://docs.cosyte.com/astm/intro |
-| `@cosyte/terminology` | 0.1.7 | cosyte-terminology | https://docs.cosyte.com/terminology/intro |
-| `@cosyte/transform` | 0.2.1 | cosyte-transform | https://docs.cosyte.com/transform/intro |
-| `@cosyte/deid` | 0.2.3 | cosyte-deid | https://docs.cosyte.com/deid/intro |
-| `@cosyte/synth` | 0.1.6 | cosyte-synth | https://docs.cosyte.com/synth/intro |
+| `@cosyte/hl7` | 0.2.0 | cosyte-hl7 | https://docs.cosyte.com/hl7/intro |
+| `@cosyte/mllp` | 0.1.17 | cosyte-mllp | https://docs.cosyte.com/mllp/intro |
+| `@cosyte/x12` | 0.2.0 | cosyte-x12 | https://docs.cosyte.com/x12/intro |
+| `@cosyte/fhir` | 0.2.0 | cosyte-fhir | https://docs.cosyte.com/fhir/intro |
+| `@cosyte/ccda` | 0.2.0 | cosyte-ccda | https://docs.cosyte.com/ccda/intro |
+| `@cosyte/dicom` | 0.2.0 | cosyte-dicom | https://docs.cosyte.com/dicom/intro |
+| `@cosyte/ncpdp` | 0.2.0 | cosyte-ncpdp | https://docs.cosyte.com/ncpdp/intro |
+| `@cosyte/astm` | 0.2.0 | cosyte-astm | https://docs.cosyte.com/astm/intro |
+| `@cosyte/terminology` | 0.2.0 | cosyte-terminology | https://docs.cosyte.com/terminology/intro |
+| `@cosyte/transform` | 0.3.0 | cosyte-transform | https://docs.cosyte.com/transform/intro |
+| `@cosyte/deid` | 0.2.20 | cosyte-deid | https://docs.cosyte.com/deid/intro |
+| `@cosyte/synth` | 0.1.16 | cosyte-synth | https://docs.cosyte.com/synth/intro |
 | `@cosyte/cli` | 0.1.8 | cosyte-cli | https://docs.cosyte.com/cli/intro |
-| `@cosyte/dates` | 0.1.6 | cosyte-dates | https://docs.cosyte.com/dates/intro |
+| `@cosyte/dates` | 0.2.0 | cosyte-dates | https://docs.cosyte.com/dates/intro |
 
 ### Known defects
 
 These come from our own defect tracking. Before listing one, we confirmed it in the published code of
-the version named, by reading the file below and, where the package ships one, its changelog, which records no fix.
+the version named, by reading the declarations and running the package, and its changelog records no fix.
 
 | Package | Defect stated in the skill | Evidence in the published package |
 | --- | --- | --- |
-| `@cosyte/ccda` 0.1.6 | `HumanName.text` runs name parts together | `dist/index.mjs` `parseName` (line 1767): `text` is the element's trimmed text content (line 1778) |
-| `@cosyte/fhir` 0.1.11 | `resolvePath` returns a repeating last segment as one list node | `dist/index.mjs` `resolvePath` (line 4714) and `step` (line 4722) |
-| `@cosyte/synth` 0.1.6 | 271 EB-08 percent as a whole number | `dist/x12/index.mjs` line 996 |
-| `@cosyte/synth` 0.1.6 | NCPDP 442-E7 without implied decimals | `dist/ncpdp/index.mjs` line 743 |
-| `@cosyte/synth` 0.1.6 | ASTM header sender in H.3 and H.4, H.5 empty | `dist/astm/index.mjs` line 666 |
+| `@cosyte/ccda` 0.2.0 | `HumanName.text` runs name parts together | the `HumanName` declaration in `dist/index.d.ts` says `text` is the element's full trimmed text, run together on a structured name |
+| `@cosyte/fhir` 0.2.0 | `resolvePath` returns a repeating last segment as one list node | `resolvePath(observation, "code.coding")` returns one node of kind `list` |
 
 Fixed since the skills were first written, and taken out of them: `@cosyte/x12` 0.1.3 corrected the
 two JSDoc comments that gave the 835 balance with the wrong PLB sign (`dist/index.d.ts` now
-subtracts the PLB amounts), and `@cosyte/deid` 0.1.2 bounded its parser peers to `^0.1.0` and now
-refuses an NCPDP Telecom transmission carrying more than one transaction with
-`DEID_FORMAT_UNSUPPORTED`. One more defect on our list is fixed and was never in the skills:
-`@cosyte/ccda` depends on `@xmldom/xmldom` 0.9.12, no longer the deprecated 0.9.10.
+subtracts the PLB amounts), and `@cosyte/deid` 0.1.2 bounded its parser peers and refuses an NCPDP
+Telecom transmission carrying more than one transaction with `DEID_FORMAT_UNSUPPORTED`. One more
+defect on our list is fixed and was never in the skills: `@cosyte/ccda` depends on
+`@xmldom/xmldom` 0.9.12, no longer the deprecated 0.9.10.
 
 Fixed since, each by the changelog entry of the release named, and taken out of the skills on
-2026-11-11: `@cosyte/dicom` 0.1.9 types `DicomParseError.code` as `FatalCode | WarningCode`, and
+2026-11-11: `@cosyte/dicom` 0.1.9 types `DicomParseError.code` as a fatal or a warning code, and
 0.1.11 accepts any VR the dictionary lists for a tag, so Pixel Data as `OW` raises no
 `DICOM_VR_MISMATCH`; `@cosyte/x12` 0.1.10 writes the BHT in `build271` and warns
 `X12_271_HEADER_ABSENT` from `get271Eligibility`; `@cosyte/ncpdp` 0.1.6 reads the segments ahead of
 the first group separator as transmission-level; `@cosyte/transform` 0.2.0 raises
 `TRANSFORM_ELEMENT_DROPPED` for PID-10, 15, 19, 22, 29 and 30 and locates the telecom issue at the
 field the phone came from (the Patient still does not carry those fields, and the skill says so);
-`@cosyte/deid` 0.2.1 writes De-identification Method `(0012,0063)` as four Values of at most 64
+`@cosyte/deid` 0.2.1 writes De-identification Method `(0012,0063)` as Values of at most 64
 characters.
+
+Fixed by `@cosyte/synth` 0.1.7, and taken out of the skill on 2026-11-30: the X12 271 EB-08 percent
+is a decimal fraction, the NCPDP Telecom Quantity Dispensed (442-E7) carries its implied three
+decimals, and the ASTM header puts the sender in H.5. We confirmed each in the output of 0.1.16.

@@ -27,9 +27,10 @@ JavaScript `Date` objects; this package validates and converts those parts.
 Use another skill when:
 
 - You need to parse the message that carries the date: use the format's skill (cosyte-hl7,
-  cosyte-x12, cosyte-fhir, cosyte-ccda, cosyte-ncpdp, cosyte-astm, cosyte-dicom). Several parsers
-  also export their own `toObject`, `toISO` and `toDate` for their date types; the format skill
-  covers those.
+  cosyte-x12, cosyte-fhir, cosyte-ccda, cosyte-ncpdp, cosyte-astm, cosyte-dicom). Since their
+  0.2.0 releases `@cosyte/hl7`, `@cosyte/x12`, `@cosyte/ncpdp` and `@cosyte/astm` hand their date
+  parts to this package and deprecate their own `toISO` and `toDate`; the format skill says how to
+  get the parts.
 
 ## Install
 
@@ -38,10 +39,11 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-dates`. The
 agent how to install the package:
 
 ```bash
-npm install @cosyte/dates
+npm install --save-exact @cosyte/dates
 ```
 
-The README leads with `pnpm add @cosyte/dates`. Node 22.0.0 or later. ESM only: there is no
+The README leads with `pnpm add --save-exact @cosyte/dates`: every release is a patch and a patch
+can carry a breaking change, so pin the exact version. Node 22.0.0 or later. ESM only: there is no
 CommonJS build, so `require()` will not load it. One runtime dependency, `temporal-polyfill`;
 `Temporal` is re-exported from this package, so use that export rather than installing a second copy.
 
@@ -96,21 +98,23 @@ try {
 // Supplying the zone is the caller's decision.
 console.log(toInstant(unknownZone, { timeZone: "America/New_York" }).toString());
 
-// A date that does not exist is refused, and says which rule it broke.
+// A date that does not exist is refused, and says which rule it broke. Log the code.
 const result = validateParts({ year: 2025, month: 2, day: 29 });
-console.log(result.valid ? "valid" : result.issues[0]?.message);
+console.log(result.valid ? "valid" : result.issues[0]?.code);
 ```
 
 The README shows lines like these for the year, date, offset, missing-zone and invalid-date cases,
-identical under every host `TZ`. The dates here are invented event dates, not the README's, and the
-zoned line in this snippet is our addition and is not in the README output:
+identical under every host `TZ`. The dates here are invented event dates, not the README's; the
+zoned line and the printed issue code are our additions. This is what the snippet prints, run
+against the published package:
 
 ```text
 2024 | precision: year
 2024-05-07 | Temporal: PlainDate
 2024-05-07T13:45+05:30 -> 2024-05-07T08:15:00Z
 MissingZoneError
-day 29 does not exist: February 2025 has 28 days, because 2025 is not a leap year in the proleptic Gregorian calendar
+2024-05-07T17:45:00Z
+DATES_NO_SUCH_CALENDAR_DATE
 ```
 
 ## More in the skill

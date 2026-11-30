@@ -12,18 +12,22 @@ The `cosyte-ccda` skill teaches an agent to use [`@cosyte/ccda`](https://docs.co
 
 ## What it does
 
-C-CDA parser, serializer, and builder for Node.js and TypeScript, lenient on parse and spec-clean on
-emit. It reads a vendor-quirky document into typed clinical models and turns each deviation into a
-stable coded warning; where a document contradicts itself, the value is withheld and flagged.
+C-CDA parser, serializer, builder, and editor for Node.js and TypeScript, lenient on parse, with
+every tolerated quirk reported as a coded warning. It reads a vendor-quirky document into typed
+clinical models; where a document contradicts itself, the value is withheld and flagged.
+`serializeCcda` writes a parsed document back as it was read, and `buildCcda` writes conformant
+documents.
 
 ## When an agent should use it
 
 - "Parse this CCD", "read this C-CDA", "what problems, meds and allergies are in this document".
 - Pull results, vitals (UCUM-checked), immunizations, procedures (performed vs planned), encounters,
   smoking status, plan of treatment, functional and mental status, family or past medical history.
-- Identify the document type (12 US Realm types), the patient and the MRN.
+- Identify the document type (13 types, the 12 US Realm types plus the Patient Generated
+  Document), the patient and the MRN.
 - Find missing required (SHALL) sections, and how complete that check is.
-- Build a CCD, Referral Note or inpatient Discharge Summary, or replace a section of a parsed one.
+- Build a CCD, Referral Note, inpatient Discharge Summary, Progress Note, History and Physical or
+  Consultation Note, or replace a section of a parsed one.
 - Read a C-CDA timestamp without guessing a timezone.
 
 Use another skill when:
@@ -40,12 +44,15 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-ccda`. The 
 agent how to install the package:
 
 ```bash
-npm install @cosyte/ccda
+npm install --save-exact @cosyte/ccda
 ```
 
-`pnpm add @cosyte/ccda` and `yarn add @cosyte/ccda` install the same package. Node `>=22.0.0`. Dual
+`pnpm add --save-exact @cosyte/ccda` installs the same package. The README pins an exact version
+because every release is a patch, so a breaking change can ship in a patch. Node `>=22.0.0`. Dual
 ESM and CJS with per-condition type declarations. One runtime dependency, `@xmldom/xmldom`
-(exact-pinned), the W3C DOM substrate for the XML.
+(exact-pinned), loaded the first time something needs it rather than at import; if you bundle
+`@cosyte/ccda` and inline its dependencies, keep `@xmldom/xmldom` installed beside the bundle or
+mark it external.
 
 ## Example prompt
 
@@ -112,8 +119,7 @@ console.log("warnings", doc.warnings.map((w) => w.code));
 console.log("round trip unchanged", parseCcda(doc.toString()).toString() === xml);
 ```
 
-Expected output. Most lines are values the README asserts; the rest follow from the type
-declarations. We have not run this exact snippet.
+Expected output, from running this snippet against the published package:
 
 ```text
 ccd

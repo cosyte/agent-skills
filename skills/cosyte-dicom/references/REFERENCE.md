@@ -1,7 +1,7 @@
 # @cosyte/dicom reference
 
-Fuller API detail for the `cosyte-dicom` skill. Version read: `0.1.13`. Every name below is exported
-from the single entry point `@cosyte/dicom`. Facts come from the published README, the type
+Fuller API detail for the `cosyte-dicom` skill. Version read: `0.2.0`. Every name below is exported
+from the main entry point `@cosyte/dicom`. Facts come from the published README, the type
 declarations and the docs.cosyte.com/dicom pages the README links; where a page is longer, this file
 points to it rather than paraphrasing it.
 
@@ -9,18 +9,19 @@ points to it rather than paraphrasing it.
 
 | Task | Names |
 | --- | --- |
-| Parse | `parseDicom(input, options?)`, `ParseOptions` (`strict`, `stripPreamble`, `onWarning`, `copyValues`, `profile`), `Dataset`, `Item`, `Element`, `Sequence`, `FileMeta` |
+| Parse | `parseDicom(input, options?)`, `DicomParseOptions` (`strict`, `stripPreamble`, `onWarning`, `copyValues`, `profile`, `fallbackCharacterSet`, `stopBeforeTag`), `readDicomHeader(source, options?)`, `Dataset`, `Item`, `Element`, `Sequence`, `FileMeta` |
 | Safety-critical views | `ds.patient` (`PatientView`), `ds.study` (`StudyView`), `ds.series` (`SeriesView`), `ds.image` (`ImageView`, with `frame(i)` returning `FrameFunctionalGroups`) |
 | Structural access | `ds.get(tag)`, `ds.has(tag)`, `ds.getAll(tag)`, `ds.elements()`, `Dictionary.lookup`, `Dictionary.byKeyword`, `Dictionary.uid` |
 | Typed values | `Element.value` (`DicomValue`), `decodeElementValue`, `parsePersonName`, `readCode`, `codingSchemeOid`, `CODING_SCHEME_OIDS` |
 | Character sets | `parseSpecificCharacterSet`, `isKnownCharsetTerm`, `resolveDecoderLabel`, `decodeText` |
 | Dates and times | `parseDate`, `parseTime`, `parseDateTime`, `toObject`, `toISO`, `toDate` (`ToDateOptions.assumeOffsetMinutes`), `DateParts` |
 | Pixel Data (raw bytes only) | `readPixelDataFragments(ds)`, `PixelDataFragments` |
-| Write | `serializeDicom(ds)` |
-| Vendor tolerance | `profiles` (`ge`, `siemens`, `philips`, `strict`, `lenient`), `defineProfile`, `Profile`, `DefineProfileOptions` (`name`, `description`, `escalate`, `suppress`, `privateTags`, `extends`) |
+| Write | `serializeDicom(ds, options?)` (`SerializeDicomOptions`: `normalize`) |
+| DICOM JSON | `toDicomJson`, `fromDicomJson`, `stringifyDicomJson`, `DicomJsonError`, `DICOM_JSON_ERROR_CODES` |
+| Vendor tolerance | `profiles` (`ge`, `siemens`, `philips`, `strict`, `lenient`), `defineDicomProfile`, `DicomProfile`, `DefineDicomProfileOptions` (`name`, `description`, `escalate`, `expect`, `privateTags`, `extends`) |
 | De-identification (metadata) | `deidentify(ds, options?)`, `DeidentifyOptions` (`retain`, `uidRoot`, `uidMap`, `profile`, `deidentificationMethod`), `DeidentifyReport`, `DEIDENTIFY_OPTIONS`, `DEIDENTIFICATION_METHOD_CODES`, `makeUidRemapper`, `DEFAULT_UID_ROOT` |
 | DICOMDIR | `ds.directory` (`DicomDirectory`, `DirectoryRecord`) |
-| Errors and codes | `DicomParseError`, `DicomValueError`, `DicomSerializeError`, `ProfileDefinitionError`, `DeidentifyError`, `FATAL_CODES`, `WARNING_CODES`, `SERIALIZE_ERROR_CODES`, `VALUE_ERROR_CODES`, `DEIDENTIFY_ERROR_CODES`, `OFFSET_FRAMES` |
+| Errors and codes | `DicomParseError`, `DicomValueError`, `DicomSerializeError`, `DicomJsonError`, `DicomProfileDefinitionError`, `DicomDeidentifyError`, `DICOM_FATAL_CODES`, `DICOM_WARNING_CODES`, `SERIALIZE_ERROR_CODES`, `VALUE_ERROR_CODES`, `DEIDENTIFY_ERROR_CODES`, `DICOM_PROFILE_ERROR_CODES`, `OFFSET_FRAMES` |
 | Version | `VERSION` |
 
 ## Recipes
@@ -48,7 +49,7 @@ export async function indexFile(path: string) {
     };
   } catch (err) {
     if (err instanceof DicomParseError) {
-      // Log the code and position only. err.snippet is raw source bytes: treat it as PHI.
+      // Log the code and position only. The error carries no bytes of the input.
       console.warn("skipped file", err.code, err.byteOffset, err.offsetFrame);
       return undefined;
     }
@@ -89,14 +90,14 @@ keeps them, so read `ds.get("20051409")` (optionally under `profiles.philips`) w
 ### Read encapsulated Pixel Data fragments
 
 ```ts
-import { parseDicom, readPixelDataFragments, WARNING_CODES } from "@cosyte/dicom";
+import { DICOM_WARNING_CODES, parseDicom, readPixelDataFragments } from "@cosyte/dicom";
 
 export function fragments(buf: Buffer) {
   const ds = parseDicom(buf);
   const pixels = readPixelDataFragments(ds); // undefined: no Pixel Data, or native Pixel Data
   if (pixels === undefined) return undefined;
   const mayBeShort = ds.warnings.some(
-    (w) => w.code === WARNING_CODES.DICOM_PIXEL_DATA_FRAGMENTS_NOT_DELIMITED,
+    (w) => w.code === DICOM_WARNING_CODES.DICOM_PIXEL_DATA_FRAGMENTS_NOT_DELIMITED,
   );
   return {
     basicOffsetTableBytes: pixels.basicOffsetTable?.length, // 0 when the table is empty
@@ -142,9 +143,9 @@ alias them (`toISO as dicomToISO`).
 ### Vendor profiles
 
 ```ts
-import { defineProfile, parseDicom, profiles } from "@cosyte/dicom";
+import { defineDicomProfile, parseDicom, profiles } from "@cosyte/dicom";
 
-const acme = defineProfile({
+const acme = defineDicomProfile({
   name: "acme",
   extends: profiles.siemens,
   privateTags: {
@@ -158,14 +159,16 @@ export function parseAcme(buf: Buffer) {
 ```
 
 A profile only tightens or annotates: it resolves private tags by the file's live Private Creator
-string, escalates the warning codes it names (`escalate`) and silences the ones it names (`suppress`).
+string, escalates the warning codes it names (`escalate`) and marks the ones it names in `expect`
+as expected (`expected: true`, with the profile's name), keeping them on `ds.warnings`. The 0.1
+`suppress` list is a deprecated alias of `expect` in 0.2.0: it no longer removes a warning.
 An unknown creator degrades to `UN` plus `DICOM_PRIVATE_CREATOR_UNKNOWN`. Declare the creator in each
 Sequence Item that writes private data.
 
 ### Metadata de-identification with a shared UID map
 
 ```ts
-import { deidentify, parseDicom, serializeDicom, WARNING_CODES } from "@cosyte/dicom";
+import { DICOM_WARNING_CODES, deidentify, parseDicom, serializeDicom } from "@cosyte/dicom";
 
 // Share one map across a study so remapped UIDs stay consistent. It fills with source UIDs: treat it as PHI.
 const uidMap = new Map<string, string>();
@@ -173,7 +176,7 @@ const uidMap = new Map<string, string>();
 export function deidentifyFile(buf: Buffer) {
   const { dataset, report } = deidentify(parseDicom(buf), { uidMap });
   const needsPixelReview = report.warnings.some(
-    (w) => w.code === WARNING_CODES.DICOM_BURNED_IN_ANNOTATION_NOT_REMOVED,
+    (w) => w.code === DICOM_WARNING_CODES.DICOM_BURNED_IN_ANNOTATION_NOT_REMOVED,
   );
   return {
     bytes: serializeDicom(dataset), // same transfer syntax; throws DicomSerializeError when it cannot write
@@ -187,7 +190,7 @@ export function deidentifyFile(buf: Buffer) {
 `CleanDescriptors`, `RetainLongitudinalTemporal`, `RetainLongitudinalTemporalModifiedDates`,
 `RetainPatientCharacteristics`, `RetainDeviceIdentity`, `RetainUIDs`, `RetainSafePrivate`,
 `RetainInstitutionIdentity`. The two temporal options are mutually exclusive; naming both throws
-`DeidentifyError` (`INVALID_OPTIONS`).
+`DicomDeidentifyError` (`DICOM_DEIDENT_INVALID_OPTIONS`).
 
 What the output says about itself:
 
@@ -211,8 +214,9 @@ What the output says about itself:
 ## Escalated warnings
 
 A warning escalated to a throw, by `{ strict: true }` or by a profile's `escalate` list, throws
-`DicomParseError` with the warning code in `code` (for example `DICOM_MISSING_PREAMBLE`). Since 0.1.9
-`code` is typed `FatalCode | WarningCode`, so check `err.code in FATAL_CODES` for the four fatal codes,
+`DicomParseError` with the warning code in `code` (for example `DICOM_MISSING_PREAMBLE`). `code` is
+typed `DicomFatalCode | DicomWarningCode`, so check whether `err.code` is one of the
+`DICOM_FATAL_CODES` values for a fatal,
 handle any other `code` as an escalated warning, and give a `switch` a `default` branch: the warning
 registry grows between releases. An Explicit VR element that carries any VR the dictionary lists for
 its tag raises no `DICOM_VR_MISMATCH` (since 0.1.11), so Pixel Data written as `OW` parses cleanly
@@ -257,19 +261,24 @@ In short:
 - DICOMDIR: a de-identified DICOMDIR is not File-set conformant
   (`DICOM_DEIDENT_DICOMDIR_FILE_SET_NOT_DISCHARGED`), and Referenced File IDs `(0004,1500)` are kept
   verbatim.
-- `deidentify()` refuses the four JPIP Referenced transfer syntaxes with `DeidentifyError`
-  (`UNSUPPORTED_TRANSFER_SYNTAX`).
+- `deidentify()` refuses the four JPIP Referenced transfer syntaxes with `DicomDeidentifyError`
+  (`DICOM_DEIDENT_UNSUPPORTED_TRANSFER_SYNTAX`).
 
 ## Code tables
 
-### Fatal parse codes (`FATAL_CODES`, thrown as `DicomParseError`)
+Every code carries the `DICOM_` prefix since 0.2.0.
+
+### Fatal parse codes (`DICOM_FATAL_CODES`, thrown as `DicomParseError`)
 
 | Code | Meaning |
 | --- | --- |
-| `NOT_DICOM_PART_10` | Not a Part 10 file (also with `stripPreamble: "require"` and no `DICM` magic) |
-| `INVALID_FILE_META` | A File Meta group, or a Data Set after it, that is cut short or malformed; the message says which |
-| `UNSUPPORTED_TRANSFER_SYNTAX` | SMPTE ST 2110, a retired UID, or any other syntax not read |
-| `EMPTY_INPUT` | Zero-byte input |
+| `DICOM_NOT_PART_10` | Not a Part 10 file (also with `stripPreamble: "require"` and no `DICM` magic) |
+| `DICOM_INVALID_FILE_META` | A File Meta group, or a Data Set after it, that is cut short or malformed; the message says which |
+| `DICOM_UNSUPPORTED_TRANSFER_SYNTAX` | SMPTE ST 2110, a retired UID, or any other syntax not read |
+| `DICOM_EMPTY_INPUT` | Zero-byte input |
+| `DICOM_INVALID_OPTION` | A bad `stopBeforeTag`, `fallbackCharacterSet` or `maxBytes` |
+| `DICOM_INVALID_SOURCE` | A source that is not bytes, a string included |
+| `DICOM_HEADER_LIMIT_REACHED` | `readDicomHeader` read `maxBytes` without finding the stop |
 
 `DicomParseError.offsetFrame` is one of `OFFSET_FRAMES`: `"input"`, `"inflated-dataset"`,
 `"value-slice"`. Only `"input"` is an index into the buffer you passed. An escalated warning is thrown
@@ -279,12 +288,13 @@ as `DicomParseError` too, with the warning code in `code` (see Escalated warning
 
 | Class | Codes |
 | --- | --- |
-| `DicomValueError` (`VALUE_ERROR_CODES`, from `image.frame(i)` only) | `FRAME_INDEX_OUT_OF_RANGE`, `MISSING_REQUIRED_FUNCTIONAL_GROUP` |
-| `DicomSerializeError` (`SERIALIZE_ERROR_CODES`) | `MISSING_TRANSFER_SYNTAX`, `UNSUPPORTED_TRANSFER_SYNTAX`, `INVALID_ENCAPSULATED_PIXEL_DATA`, `DIRECTORY_OFFSET_UNRESOLVED`, `DIRECTORY_OFFSET_DEFLATED`, `VALUE_TOO_LONG_FOR_VR` (a Private Creator or File Meta value over 65,534 bytes in a VR with a 16-bit length field, which may not be written as `UN`; `deidentify()` throws it too when it re-encodes a Sequence Item that keeps such a Private Creator) |
-| `DeidentifyError` (`DEIDENTIFY_ERROR_CODES`) | `INVALID_OPTIONS` (unknown option, malformed UID root, both temporal options), `UNSUPPORTED_TRANSFER_SYNTAX` (JPIP Referenced) |
-| `ProfileDefinitionError` | thrown by `defineProfile()` for an invalid profile |
+| `DicomValueError` (`VALUE_ERROR_CODES`, from `image.frame(i)` only) | `DICOM_VALUE_FRAME_INDEX_OUT_OF_RANGE`, `DICOM_VALUE_MISSING_REQUIRED_FUNCTIONAL_GROUP` |
+| `DicomSerializeError` (`SERIALIZE_ERROR_CODES`) | `DICOM_SERIALIZE_MISSING_TRANSFER_SYNTAX`, `DICOM_SERIALIZE_UNSUPPORTED_TRANSFER_SYNTAX`, `DICOM_SERIALIZE_INVALID_ENCAPSULATED_PIXEL_DATA`, `DICOM_SERIALIZE_DIRECTORY_OFFSET_UNRESOLVED`, `DICOM_SERIALIZE_DIRECTORY_OFFSET_DEFLATED`, `DICOM_SERIALIZE_VALUE_TOO_LONG_FOR_VR` (a Private Creator or File Meta value over 65,534 bytes in a VR with a 16-bit length field, which may not be written as `UN`; `deidentify()` throws it too when it re-encodes a Sequence Item that keeps such a Private Creator) |
+| `DicomDeidentifyError` (`DEIDENTIFY_ERROR_CODES`) | `DICOM_DEIDENT_INVALID_OPTIONS` (unknown option, malformed UID root, both temporal options), `DICOM_DEIDENT_UNSUPPORTED_TRANSFER_SYNTAX` (JPIP Referenced) |
+| `DicomJsonError` (`DICOM_JSON_ERROR_CODES`) | from `toDicomJson` and `fromDicomJson`, each starting `DICOM_JSON_` |
+| `DicomProfileDefinitionError` (`DICOM_PROFILE_ERROR_CODES`) | `DICOM_PROFILE_INVALID_DEFINITION`, thrown by `defineDicomProfile()` |
 
-### Warning codes (`WARNING_CODES`)
+### Warning codes (`DICOM_WARNING_CODES`)
 
 Parser deviations: `DICOM_MISSING_PREAMBLE`, `DICOM_FILE_META_GROUP_LENGTH_MISMATCH`,
 `DICOM_FILE_META_GROUP_LENGTH_MISSING`, `DICOM_DUPLICATE_FILE_META_ELEMENT`,
@@ -294,7 +304,8 @@ Parser deviations: `DICOM_MISSING_PREAMBLE`, `DICOM_FILE_META_GROUP_LENGTH_MISMA
 `DICOM_PIXEL_DATA_FRAGMENTS_NOT_DELIMITED`, `DICOM_PIXEL_DATA_LENGTH_MISMATCH`,
 `DICOM_PRIVATE_TAG_NO_CREATOR`, `DICOM_PRIVATE_CREATOR_UNKNOWN`, `DICOM_SQ_NOT_DESCENDED`,
 `DICOM_UN_PARSED_AS_SQ`, `DICOM_UNDEFINED_LENGTH_IN_EXPLICIT_VR` (kept in the registry, no longer raised
-since 0.1.12), `DICOM_VR_MISMATCH`.
+since 0.1.12), `DICOM_VR_MISMATCH`, `DICOM_PARSE_STOPPED_BEFORE_TAG` (the last warning of a read that
+stopped before a tag).
 
 DICOMDIR: `DICOM_DIRECTORY_OFFSET_DEFLATED`, `DICOM_DIRECTORY_OFFSET_MALFORMED`,
 `DICOM_DIRECTORY_OFFSET_UNRESOLVED`, `DICOM_DIRECTORY_RECORD_REVISITED`.
@@ -302,7 +313,8 @@ DICOMDIR: `DICOM_DIRECTORY_OFFSET_DEFLATED`, `DICOM_DIRECTORY_OFFSET_MALFORMED`,
 Value decode: `DICOM_BOM_IN_TEXT_VR`, `DICOM_DA_LEGACY_FORMAT`, `DICOM_DT_NONSTANDARD_OFFSET`,
 `DICOM_IS_NONINTEGER_VALUE`, `DICOM_NON_ASCII_IN_ASCII_VR`, `DICOM_TRAILING_NULL_IN_TEXT_VR`,
 `DICOM_UI_TRAILING_SPACE`, `DICOM_CHARSET_AMBIGUOUS_SEPARATOR`, `DICOM_CHARSET_BYTES_UNDECODABLE`,
-`DICOM_CHARSET_ESCAPE_UNDECLARED`, `DICOM_CHARSET_EXTENSION_NOT_RESET`, `DICOM_UNSUPPORTED_CHARSET`.
+`DICOM_CHARSET_ESCAPE_UNDECLARED`, `DICOM_CHARSET_EXTENSION_NOT_RESET`, `DICOM_UNSUPPORTED_CHARSET`,
+`DICOM_CHARSET_ASSUMED`.
 
 De-identification (on `report.warnings`): `DICOM_BURNED_IN_ANNOTATION_NOT_REMOVED`,
 `DICOM_DEIDENT_DATES_NOT_TRANSFORMED`, `DICOM_DEIDENT_DICOMDIR_FILE_SET_NOT_DISCHARGED`,
@@ -314,5 +326,5 @@ De-identification (on `report.warnings`): `DICOM_BURNED_IN_ANNOTATION_NOT_REMOVE
 `DICOM_DEIDENT_PRIVATE_DECLARATION_NOT_RESOLVED`, `DICOM_DEIDENT_SEQUENCE_NOT_AUDITABLE`,
 `DICOM_DEIDENT_UNDEFINED_VR_NOT_AUDITABLE`, `DICOM_DEIDENT_UNREGISTERED_ELEMENT_REMOVED`.
 
-Narrow with `w.code === WARNING_CODES.<NAME>` rather than string literals. The README does not quote a
-count of codes; read `WARNING_CODES` itself.
+Narrow with `w.code === DICOM_WARNING_CODES.<NAME>` rather than string literals. The README does not
+quote a count of codes; read `DICOM_WARNING_CODES` itself.

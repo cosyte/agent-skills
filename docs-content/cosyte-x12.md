@@ -13,7 +13,8 @@ The `cosyte-x12` skill teaches an agent to use [`@cosyte/x12`](https://docs.cosy
 ## What it does
 
 An ASC X12 healthcare EDI parser, serializer and builder for Node.js and TypeScript: lenient on
-parse, spec-clean on emit. It decodes the HIPAA 005010 transaction sets into typed models, keeps
+parse; the builders refuse what they cannot write exactly, and the serializer writes the segments
+it read. It decodes the HIPAA 005010 transaction sets into typed models, keeps
 every amount in exact decimal arithmetic, and reports each tolerated vendor deviation as a stable
 warning code.
 
@@ -23,7 +24,8 @@ warning code.
 - "Read an 835", "post this ERA", "how much did the payer pay and why", "reconcile the 835".
 - "Read or build an 837P / 837I / 837D claim".
 - "Answer a 270 with a 271", "read the 271 eligibility benefits", "claim status 276/277".
-- "Build a 999 or TA1 acknowledgment", "read a 834 enrollment file", "read an 820".
+- "Build a 999, 997 or TA1 acknowledgment", "read a 834 enrollment file", "read an 820".
+- "Read a file far larger than memory one transaction set at a time".
 
 Use another skill when:
 
@@ -39,12 +41,14 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-x12`. The s
 agent how to install the package:
 
 ```bash
-npm install @cosyte/x12
+npm install --save-exact @cosyte/x12
 ```
 
-The README leads with `pnpm add @cosyte/x12`; yarn works the same way. Node 22.0.0 or later, zero
-runtime dependencies, dual ESM and CJS builds with type declarations for both. Everything ships from
-one entry point; there are no subpath imports.
+The README leads with `pnpm add @cosyte/x12` and says to pin an exact version and read each
+changelog entry before moving it: below 1.0 a break can ship in any release. Node 22.0.0 or later,
+zero runtime dependencies, dual ESM and CJS builds with type declarations for both. Three entry
+points: `@cosyte/x12` (everything), `@cosyte/x12/parse` (the parser alone, a smaller import) and
+`@cosyte/x12/arbitraries` (fast-check generators, which need `fast-check` installed).
 
 ## Example prompt
 
@@ -74,7 +78,7 @@ DTM*405*20260601~
 N1*PR*MEDICARE PART A~
 N3*123 PAYER WAY~
 N4*BALTIMORE*MD*21244~
-PER*BL*JANE COORDINATOR*TE*5551234567~
+PER*BL*JANE COORDINATOR*TE*5555550101~
 N1*PE*SAMPLE CLINIC INC~
 N3*456 PROVIDER LN~
 N4*CLEVELAND*OH*44113~
@@ -106,7 +110,7 @@ console.log("paid", remit.payment.totalActualPayment?.toString(), "by", remit.pa
 const accountNumber = claim?.patientControlNumber; // "PT-ACCT-001" (synthetic)
 console.log("claim has account number", accountNumber !== undefined, "charged", claim?.totalChargeAmount?.toString());
 console.log("patient owes", claim?.patientResponsibilityAmount?.toString());
-console.log("reason", adjustment?.groupCode, adjustment?.reasonCode, adjustment?.reasonDescription);
+console.log("reason", adjustment?.groupCode, adjustment?.reasonCode);
 console.log("warnings", ix.warnings.length);
 ```
 
@@ -114,12 +118,14 @@ console.log("warnings", ix.warnings.length);
 paid 450.00 by ACH
 claim has account number true charged 500.00
 patient owes 50.00
-reason PR 1 Deductible Amount
+reason PR 1
 warnings 0
 ```
 
 The `groupCode` says who owes the money (`PR` patient responsibility, `CO` contractual obligation).
-Read it; never infer it.
+Read it; never infer it. `adjustment.reasonDescription` is `undefined`: the bundled code lists
+ship codes without description text, except the Remittance Advice Remark Codes. To show text, pass
+your own table: `lookupCarc(code, { descriptions: yourTable })`.
 
 ## More in the skill
 

@@ -43,12 +43,14 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-transform`.
 agent how to install the package:
 
 ```bash
-npm install @cosyte/transform @cosyte/hl7 @cosyte/fhir
+npm install --save-exact @cosyte/transform @cosyte/hl7 @cosyte/fhir
 ```
 
-`@cosyte/hl7` and `@cosyte/fhir` are peer dependencies at `^0.1.8` (since 0.2.1): install them
-beside it and parse with `@cosyte/hl7` before you transform. No third-party runtime dependencies.
-Node `>=22.0.0`. Dual ESM and CommonJS builds with type declarations for both.
+The README says to pin the exact version: below 1.0 a break can ship in a patch release.
+`@cosyte/hl7` and `@cosyte/fhir` are peer dependencies at `^0.2.0` since 0.3.0: move all three in
+one change, since a 0.1 peer no longer satisfies the range, and parse with `@cosyte/hl7` before you
+transform. No third-party runtime dependencies. Node `>=22.0.0`. Dual ESM and CommonJS builds with
+type declarations for both.
 
 ## Example prompt
 

@@ -52,9 +52,9 @@ README, type declarations and changelog at the version the skill names, or to th
 page the README links. [How agents use the skills](./how-agents-use-skills.md) says why.
 
 It also does not run the examples. Each skill says where an example's expected output comes from:
-the package README, where the package's own tests run it, or the README and the type declarations
-together, where we have not run that exact snippet. The examples on these pages are copied from the
-skills and are not run here either.
+the package README, where the package's own tests run it, or a run of that snippet against the
+published package when we last brought the skill up to date. The examples on these pages are copied
+from the skills and are not run here either.
 
 It does not check that each skill has a page in this documentation.
 

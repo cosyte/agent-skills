@@ -44,9 +44,10 @@ agent how to install the package:
 pnpm add @cosyte/fhir
 ```
 
-`npm install @cosyte/fhir` and `yarn add @cosyte/fhir` also work. Node `>=22.0.0`. Dual ESM and
-CommonJS builds with type declarations for both. Zero runtime dependencies, no Node built-in imported.
-Everything ships from one entry point; there are no subpath imports.
+`npm install @cosyte/fhir` and `yarn add @cosyte/fhir` also work. 0.2.0 changed code strings and
+the shape a reader returns, so read the changelog before you move the version. Node `>=22.0.0`. Dual ESM and CommonJS builds with type declarations
+for both. Zero runtime dependencies, no Node built-in imported. Two entry points: `@cosyte/fhir` and
+`@cosyte/fhir/arbitraries` (fast-check generators, which need `fast-check` installed).
 
 ## Example prompt
 
@@ -89,8 +90,8 @@ const document = `{
   }
 }`;
 
-const { resource, issues } = parseResource(document);
-console.log(issues.map((issue) => issue.code)); // the 120.0 was kept exactly, and says so
+const resource = parseResource(document);
+console.log(resource.warnings.map((warning) => warning.code)); // the 120.0 was kept exactly, and says so
 
 // Refuse rather than summarize something that cannot be summarized honestly.
 try {
@@ -117,11 +118,10 @@ const result = validateResource(resource);
 console.log(result.valid, result.issues.filter((issue) => issue.severity === "error").length);
 ```
 
-Expected output. Most lines are values the README asserts; the rest follow from the type
-declarations. We have not run this exact snippet.
+Expected output, from running this snippet against the published package:
 
 ```text
-[ 'DECIMAL_PRECISION_AT_RISK' ]
+[ 'FHIR_DECIMAL_PRECISION_AT_RISK' ]
 true mm[Hg]
 [ 'complex' ]
 true 0

@@ -1,6 +1,6 @@
-# @cosyte/terminology reference (0.1.7)
+# @cosyte/terminology reference (0.2.0)
 
-Everything here comes from the published 0.1.7 README and type declarations. Check
+Everything here comes from the published 0.2.0 README and type declarations. Check
 `node_modules/@cosyte/terminology/dist/index.d.ts` for any name not listed.
 
 ## Code-system identity
@@ -203,7 +203,8 @@ ingredientsOf(graph, "99999999")    { found: false, code: "TERM_RXNORM_UNKNOWN_R
 
 ## Errors and diagnostics
 
-- `TerminologyError` is thrown only for `FATAL_CODES`: `TERM_CONCEPTMAP_MALFORMED`,
+- `TerminologyError` is thrown only for `TERMINOLOGY_FATAL_CODES` (`FATAL_CODES` before 0.2.0, kept
+  as a deprecated alias): `TERM_CONCEPTMAP_MALFORMED`,
   `TERM_CODESYSTEM_MALFORMED`, `TERM_VALUESET_MALFORMED`, `TERM_CROSSWALK_MALFORMED`,
   `TERM_MAP_NOT_INVERTIBLE`. Its `message` is value-free; branch on `err.code`.
 - `DIAGNOSTIC_CODES` (typed outcomes and load warnings): `TERM_TRANSLATE_UNMAPPED`,

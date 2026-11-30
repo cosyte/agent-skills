@@ -4,7 +4,7 @@ description: "Run FHIR terminology operations over code systems, value sets and 
 license: MIT
 metadata:
   package: "@cosyte/terminology"
-  version: "0.1.7"
+  version: "0.2.0"
   docs: "https://docs.cosyte.com/terminology/intro"
 ---
 
@@ -37,10 +37,11 @@ Use another skill when:
 ## Install
 
 ```bash
-npm install @cosyte/terminology
+npm install --save-exact @cosyte/terminology
 ```
 
-Zero runtime dependencies (Node standard library only). Dual ESM and CJS, built with `tsup` and
+The README pins the exact version: below 1.0 a break can ship in a patch, so a caret range does not
+protect you. Zero runtime dependencies (Node standard library only). Dual ESM and CJS, built with `tsup` and
 checked with `attw`. Node.js 22 or later, tested on 22, 24 and 26. Runnable programs are in the
 repository's `examples/` folder.
 
@@ -90,8 +91,7 @@ console.log(lookup(cs, "zz").found); // an unknown code is TERM_CODE_UNKNOWN, ne
 console.log(validateUcum("mmol/L").valid, ucumEqual("N", "kg.m/s2"), ucumEqual("mg", "g"));
 ```
 
-Expected output. Most lines are values the README asserts; the rest follow from the type
-declarations. We have not run this exact snippet.
+Expected output, from running this snippet against the published package:
 
 ```text
 http://loinc.org
@@ -112,12 +112,14 @@ true true false
 - `loadGems`, `applyGem` (`invertGem` always throws); `loadComplexMap`, `applyComplexMap`.
 - `loadRxNormGraph`, `ingredientsOf`, `genericFor`, `brandsFor`, `doseFormsOf`, `consistsOf`,
   `resolveNdc`, `approximateMatch` (opt-in, results marked `approximate: true`).
-- `TerminologyError` (`code` from `FATAL_CODES`) for unusable input; `DIAGNOSTIC_CODES` for typed
+- `TerminologyError` (`code` from `TERMINOLOGY_FATAL_CODES`, typed `TerminologyFatalCode`; the 0.1
+  names `FATAL_CODES` and `FatalCode` are deprecated aliases in 0.2.0) for unusable input; the code
+  strings did not change. `DIAGNOSTIC_CODES` for typed
   outcomes and load warnings.
 
 ## Limits and known defects
 
-We have no known defects on record for 0.1.7. The README states these limits:
+We have no known defects on record for 0.2.0. The README states these limits:
 
 - **No code-system release is bundled.** SNOMED CT, CPT, LOINC, UMLS/RxNorm, the CMS GEM files, the
   NLM complex-map refset and VSAC value sets are bring-your-own, under their steward's terms. The

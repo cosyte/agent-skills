@@ -21,6 +21,8 @@ as a stable warning code, exposes Pixel Data as raw bytes and never decodes pixe
 - Read a compressed object's Basic Offset Table and fragments as raw bytes; resolve GE, Siemens or
   Philips private tags with a vendor profile.
 - Apply the PS3.15 Annex E Basic Profile to the header (metadata only) and serialize the result.
+- Read only a file's header without loading its Pixel Data (`readDicomHeader`), or convert a Data
+  Set to the DICOM JSON Model and back (`toDicomJson`, `fromDicomJson`).
 
 Use another skill when:
 
@@ -34,11 +36,14 @@ Use another skill when:
 ## Install
 
 ```bash
-pnpm add @cosyte/dicom   # the README's recommendation; npm install @cosyte/dicom also works
+pnpm add --save-exact @cosyte/dicom   # the README's form; npm install --save-exact @cosyte/dicom also works
 ```
 
+- Pin the exact version: the README says every release below 1.0 is a patch, a breaking change
+  included, so a caret range does not protect you.
 - Node `>=22` (`engines.node` is `>=22.0.0`). Dual ESM and CJS with per-condition type declarations,
-  one entry point (`@cosyte/dicom`), zero runtime dependencies.
+  zero runtime dependencies. Two entry points: `@cosyte/dicom` and `@cosyte/dicom/arbitraries`
+  (fast-check generators, which need `fast-check` installed).
 
 ## Minimal example
 
@@ -78,29 +83,47 @@ tolerated 1 DICOM_MISSING_PREAMBLE
 
 ## Key API
 
-- `parseDicom(input, options?)`: `Buffer | Uint8Array | ArrayBuffer` to a `Dataset`. Options:
-  `strict`, `stripPreamble` (`"tolerate"` or `"require"`), `onWarning`, `copyValues`, `profile`.
+- `parseDicom(input, options?)`: a `Uint8Array` (a `Buffer` is one) to a `Dataset`; anything else,
+  a string included, throws `DICOM_INVALID_SOURCE` (an `ArrayBuffer` still works in 0.2.0,
+  deprecated). Options: `strict`, `stripPreamble` (`"tolerate"` or `"require"`), `onWarning`,
+  `copyValues`, `profile`, `fallbackCharacterSet`, `stopBeforeTag`.
+- `readDicomHeader(source, options?)`: from a path, a file handle or a stream, resolve the header
+  as a `Dataset` without reading Pixel Data into memory; set `maxBytes` for a source you do not
+  trust.
 - `Dataset`: views `patient`, `study`, `series`, `image` (missing values are `undefined`, never a
   default); `get(tag)`, `has(tag)`, `getAll(tag)`, `elements()`, `warnings`, `fileMeta`, `directory`.
-  Tags are 8 hex characters (`"00100020"`), not keywords and not `"(0010,0020)"`.
+  Tags are 8 hex characters (`"00100020"`), not keywords and not `"(0010,0020)"`. The Dataset, its
+  elements, items, values and warnings are frozen since 0.2.0.
 - `Element`: `tag`, `vr`, `value` (lazy, never throws, a discriminated `DicomValue` keyed on `kind`),
   `items`, `rawBytes`, `byteOffset`.
 - `Dictionary.lookup`, `Dictionary.byKeyword` (keyword to tag), `Dictionary.uid` (UID registry name).
 - `readPixelDataFragments(ds)`: `{ basicOffsetTable, fragments }` as raw bytes, or `undefined` when
   Pixel Data is absent or native.
-- `serializeDicom(ds)`: Part 10 `Buffer` in the source transfer syntax (no transcode). A value over
-  65,534 bytes in a VR with a 16-bit length field is written as `UN`, as PS3.5 section 6.2.2
-  requires. A Private Creator `(gggg,0010-00FF)` or File Meta `(0002,xxxx)` element that long may
-  not be `UN`, so it is refused with `DicomSerializeError` code `VALUE_TOO_LONG_FOR_VR` and nothing is
-  written.
+- `serializeDicom(ds, options?)`: Part 10 bytes (typed `Uint8Array`) in the source transfer syntax
+  (no transcode). Since 0.2.0 it writes the Data Set as it was read; `{ normalize: true }` sorts,
+  pads odd lengths and drops retired group lengths, as the default did before. A value over 65,534
+  bytes in a VR with a 16-bit length field is written as `UN`, as PS3.5 section 6.2.2 requires. A
+  Private Creator `(gggg,0010-00FF)` or File Meta `(0002,xxxx)` element that long may not be `UN`, so
+  it is refused with `DicomSerializeError` code `DICOM_SERIALIZE_VALUE_TOO_LONG_FOR_VR` and nothing
+  is written.
 - `deidentify(ds, options?)`: `{ dataset, report }`; options `retain` (values from
   `DEIDENTIFY_OPTIONS`), `uidRoot`, `uidMap`, `profile`, `deidentificationMethod`. The input is never
   mutated.
-- `profiles` (`ge`, `siemens`, `philips`, `strict`, `lenient`), `defineProfile()`, `parseDate`,
-  `parseTime`, `parseDateTime`, `toObject`, `toISO`, `toDate`, `parsePersonName`, `readCode`.
-- Errors: `DicomParseError` (`code`, `byteOffset`, `offsetFrame`, `snippet`), `DicomValueError`,
-  `DicomSerializeError`, `ProfileDefinitionError`, `DeidentifyError`. Registries: `FATAL_CODES`,
-  `WARNING_CODES`, `SERIALIZE_ERROR_CODES`, `VALUE_ERROR_CODES`, `DEIDENTIFY_ERROR_CODES`.
+- `toDicomJson(ds, options?)` and `fromDicomJson(json, options?)`: the DICOM JSON Model (PS3.18
+  Annex F), metadata only; a refusal throws `DicomJsonError` with a code from
+  `DICOM_JSON_ERROR_CODES`.
+- `profiles` (`ge`, `siemens`, `philips`, `strict`, `lenient`), `defineDicomProfile()`,
+  `parseDate`, `parseTime`, `parseDateTime`, `toObject`, `toISO`, `toDate`, `parsePersonName`,
+  `readCode`.
+- Errors: `DicomParseError` (`code`, `byteOffset`, `offsetFrame`), `DicomValueError`,
+  `DicomSerializeError`, `DicomJsonError`, `DicomProfileDefinitionError`, `DicomDeidentifyError`.
+  Registries: `DICOM_FATAL_CODES`, `DICOM_WARNING_CODES`, `SERIALIZE_ERROR_CODES`,
+  `VALUE_ERROR_CODES`, `DEIDENTIFY_ERROR_CODES`, `DICOM_JSON_ERROR_CODES`,
+  `DICOM_PROFILE_ERROR_CODES`. Every code starts `DICOM_` since 0.2.0.
+- Deprecated in 0.2.0 and removed in the next minor release: `defineProfile`,
+  `DefineProfileOptions`, `Profile`, `ProfileDefinitionError`, `DeidentifyError`, `FATAL_CODES`,
+  `FatalCode`, `WARNING_CODES`, `WarningCode`, `ParseOptions`, `parseDicom(ArrayBuffer)`,
+  `DicomParseError.snippet` (always `""`), and a profile's `suppress` (now the same as `expect`).
 
 ## Limits and known defects
 
@@ -108,9 +131,10 @@ tolerated 1 DICOM_MISSING_PREAMBLE
   rendering), transcoding, DIMSE networking or DICOMweb. They are out of scope for `@cosyte/dicom`; its
   [scope and non-goals](https://docs.cosyte.com/dicom/non-goals) page lists them only as future work,
   and no package for them is published. Hand `readPixelDataFragments` output to a codec of your choice.
-- Wrap `parseDicom` in `try`/`catch` per file when walking a folder: `NOT_DICOM_PART_10`,
-  `INVALID_FILE_META`, `UNSUPPORTED_TRANSFER_SYNTAX` (SMPTE ST 2110 and every retired UID) and
-  `EMPTY_INPUT` always throw `DicomParseError`.
+- Wrap `parseDicom` in `try`/`catch` per file when walking a folder: `DICOM_NOT_PART_10`,
+  `DICOM_INVALID_FILE_META`, `DICOM_UNSUPPORTED_TRANSFER_SYNTAX` (SMPTE ST 2110 and every retired
+  UID), `DICOM_EMPTY_INPUT`, and a caller's mistake (`DICOM_INVALID_OPTION`,
+  `DICOM_INVALID_SOURCE`, `DICOM_HEADER_LIMIT_REACHED`) always throw `DicomParseError`.
 - JPIP Referenced objects are read for metadata only: `serializeDicom` and `deidentify` refuse them.
 - Never substitute a default for an absent view value: `rescaleSlope` `undefined` does not mean 1, and
   `patient.id` is not unique without `patient.issuerOfId`.
@@ -118,12 +142,15 @@ tolerated 1 DICOM_MISSING_PREAMBLE
   reports a value the parsed object lost.
 - Coded values are surfaced, not validated against SNOMED, LOINC or other terminologies.
 - A warning escalated to a throw (by `{ strict: true }` or a profile's `escalate` list) throws
-  `DicomParseError` whose `code` is the warning code, such as `DICOM_MISSING_PREAMBLE`. Since 0.1.9
-  the type is `FatalCode | WarningCode`: give a `switch` over `err.code` a `default` branch, and treat
-  any code outside `FATAL_CODES` as an escalated warning.
-- A parsed `Dataset`, `Item` and `Element` build their elements and `rawBytes` on first read (since
-  0.1.13). Read them through `get`, `has`, `getAll`, `elements()` and `el.rawBytes`: `Object.keys`, a
-  spread and `JSON.stringify` of one no longer list them.
+  `DicomParseError` whose `code` is the warning code, such as `DICOM_MISSING_PREAMBLE`. The type is
+  `DicomFatalCode | DicomWarningCode`: give a `switch` over `err.code` a `default` branch, and treat
+  any code outside `DICOM_FATAL_CODES` as an escalated warning.
+- A profile's `expect` list keeps a warning on `ds.warnings`, marked `expected: true` with the
+  `profile` name, since 0.2.0; before, `suppress` removed it. `profiles.lenient` does this for its
+  six codes.
+- A parsed `Dataset`, `Item` and `Element` build their elements and `rawBytes` on first read. Read
+  them through `get`, `has`, `getAll`, `elements()` and `el.rawBytes`: `Object.keys`, a spread and
+  `JSON.stringify` of one do not list them. A write to any of them throws in strict-mode code.
 - `deidentify()` output is metadata-de-identified only, and its open residuals are disclosed, not
   closed. Read `report.warnings` and the report's finding lists after every run; the full residual list
   is in [references/REFERENCE.md](https://github.com/cosyte/agent-skills/blob/main/skills/cosyte-dicom/references/REFERENCE.md).
@@ -140,13 +167,12 @@ tolerated 1 DICOM_MISSING_PREAMBLE
 
 ## PHI handling
 
-- The library has no logger, no cache between calls, and no filesystem or network I/O. Reading files,
-  writing output and redacting what you log are yours.
+- The library has no logger, no cache between calls, and no network I/O. It opens a file only when
+  you hand `readDicomHeader` a path. Writing output and redacting what you log are yours.
 - Warning messages come from a frozen registry with structural substitutions only; `w.code` and
   `w.position` carry nothing from the document. Log codes and positions.
-- `DicomParseError.snippet` is 16 raw source bytes (hex). Log `err.code`, `err.byteOffset`,
-  `err.offsetFrame` and `err.message`; treat `snippet` as PHI. Strict mode throws these in place of
-  warnings, so a review of the lenient path does not cover it.
+- `DicomParseError` carries no input since 0.2.0: its deprecated `snippet` is always `""`. Log
+  `err.code`, `err.byteOffset`, `err.offsetFrame` and `err.message`.
 - In `DeidentifyReport`, `uidMap` (source UIDs), `removedPrivateTags`, `unauditableSequences[].tag`
   and `contextPath` are composed from source bytes: treat them as PHI.
 - Parsed values (`ds.patient.name`, dates, free-text descriptions) are PHI.

@@ -1,4 +1,4 @@
-# @cosyte/transform reference (0.2.1)
+# @cosyte/transform reference (0.3.0)
 
 Detail from the published README and type declarations. Use synthetic data only.
 
@@ -147,7 +147,7 @@ const patientJson = JSON.stringify({
   name: [{ family: "Public", given: ["Jane"] }],
 });
 
-const { resource } = parseResource(patientJson);
+const resource = parseResource(patientJson);
 const { value, issues } = toV2Patient(resource, "A28", {
   assigningAuthorities: { "https://example.org/fhir/sid/mrn": "HOSP" },
   envelope: { sendingApp: "EHR", sendingFacility: "MAIN" },
@@ -168,7 +168,7 @@ for (const i of issues) console.log(i.severity, i.code, i.v2Location);
   returns no message and `TRANSFORM_NO_V2_MESSAGE_EMITTED`.
 - Options: `assigningAuthorities` (system URI to HD.1 namespace), `codeSystems`, `envelope` (MSH
   sending and receiving application and facility, control id, timestamp, version, processing id;
-  never the message type).
+  never the message type), typed `Omit<BuildMessageInput, "type">` from `@cosyte/hl7` 0.2.
 
 ## 6. Issue codes
 
@@ -202,11 +202,13 @@ thrown errors; per the type declarations nothing in the library throws one today
 
 The Patient built from PID carries `identifier` (PID-3), `name` (PID-5), `birthDate` (PID-7, time
 of day dropped with `TRANSFORM_ELEMENT_DROPPED`), `gender` (PID-8) and `address` (PID-11), with only
-the first repetition of PID-5 and PID-11. Since 0.2.0 a valued PID-10, PID-15, PID-19, PID-22,
-PID-29 or PID-30 raises `TRANSFORM_ELEMENT_DROPPED` at information severity at its own location
-(`PID.10` and so on), naming the FHIR element the guide maps it to where there is one, and PID-13
-and PID-14 telecom raise one each at `PID.13` and `PID.14`. None of these fields is mapped, and the
-issues carry no values. Consequences and what to do:
+the first repetition of PID-5 and PID-11. PID-35 species and PID-36 breed of an animal patient go to
+the `species` and `breed` parts of the `patient-animal` extension, written as the Patient's first
+`extension`; its `genderStatus` part is never written. A valued PID-10, PID-15, PID-19, PID-22,
+PID-29, PID-30, PID-37 or PID-38 raises `TRANSFORM_ELEMENT_DROPPED` at information severity at its
+own location (`PID.10` and so on), naming the FHIR element the guide maps it to where there is one,
+and PID-13 and PID-14 telecom raise one each at `PID.13` and `PID.14`. None of these fields is
+mapped, and the issues carry no values. Consequences and what to do:
 
 - A deceased patient comes out with no `deceasedBoolean` or `deceasedDateTime`. Never read that
   absence as alive. Check PID-30 (`msg.get("PID.30")`) and PID-29

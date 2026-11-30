@@ -49,7 +49,7 @@ by code and position only.
 
 MSH|^~\&|ADTAPP|MAIN|LIS|REF|20260419101500||ADT^A01^ADT_A01|MSG00001|P|2.5
 EVN|A01|20260419101500
-PID|1||MRN12345^^^HOSP^MR||Doe^John^Q||19800115|M|||123 Main St^^Boston^MA^02101||^PRN^PH^^^617^5551212
+PID|1||MRN12345^^^HOSP^MR||Doe^John^Q||19800115|M|||123 Main St^^Boston^MA^02101||^PRN^PH^^^617^5550112
 PV1|1|I|ICU^101^A^HOSP|||||ATTEND^Smith^Jane^^^^MD|||||||||||VISIT001
 ```
 
@@ -58,7 +58,7 @@ PV1|1|I|ICU^101^A^HOSP|||||ATTEND^Smith^Jane^^^^MD|||||||||||VISIT001
 The request names HL7 v2 and PID, which matches the description of `cosyte-hl7`, so Claude loads
 that skill. The skill tells it to:
 
-- install `@cosyte/hl7` (`npm install @cosyte/hl7`);
+- install `@cosyte/hl7` at an exact version (`npm install --save-exact @cosyte/hl7`);
 - call `parseHL7` and read the named helpers, `msg.patient?.mrn`, `msg.patient?.fullName`,
   `msg.patient?.dateOfBirth`, `msg.meta.type` and `msg.visit?.location?.pointOfCare`, with
   optional chaining, since a helper returns `undefined` when its segment is absent;

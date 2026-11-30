@@ -1,51 +1,51 @@
 {
   "registry": "https://registry.npmjs.org",
-  "fetched": "2026-11-11",
+  "fetched": "2026-11-30",
   "packages": {
     "@cosyte/astm": {
-      "latest": "0.1.7"
+      "latest": "0.2.0"
     },
     "@cosyte/ccda": {
-      "latest": "0.1.6"
+      "latest": "0.2.0"
     },
     "@cosyte/cli": {
       "latest": "0.1.8"
     },
     "@cosyte/dates": {
-      "latest": "0.1.6"
+      "latest": "0.2.0"
     },
     "@cosyte/deid": {
-      "latest": "0.2.3"
+      "latest": "0.2.20"
     },
     "@cosyte/dicom": {
-      "latest": "0.1.13"
+      "latest": "0.2.0"
     },
     "@cosyte/fhir": {
-      "latest": "0.1.11"
+      "latest": "0.2.0"
     },
     "@cosyte/hl7": {
-      "latest": "0.1.10"
+      "latest": "0.2.0"
     },
     "@cosyte/mllp": {
-      "latest": "0.1.8"
+      "latest": "0.1.17"
     },
     "@cosyte/ncpdp": {
-      "latest": "0.1.7"
+      "latest": "0.2.0"
     },
     "@cosyte/script-utils": {
-      "latest": "0.1.16"
+      "latest": "0.1.18"
     },
     "@cosyte/synth": {
-      "latest": "0.1.6"
+      "latest": "0.1.16"
     },
     "@cosyte/terminology": {
-      "latest": "0.1.7"
+      "latest": "0.2.0"
     },
     "@cosyte/transform": {
-      "latest": "0.2.1"
+      "latest": "0.3.0"
     },
     "@cosyte/x12": {
-      "latest": "0.1.11"
+      "latest": "0.2.0"
     }
   }
 }

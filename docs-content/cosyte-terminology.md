@@ -43,10 +43,11 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-terminology
 agent how to install the package:
 
 ```bash
-npm install @cosyte/terminology
+npm install --save-exact @cosyte/terminology
 ```
 
-Zero runtime dependencies (Node standard library only). Dual ESM and CJS, built with `tsup` and
+The README pins the exact version: below 1.0 a break can ship in a patch, so a caret range does not
+protect you. Zero runtime dependencies (Node standard library only). Dual ESM and CJS, built with `tsup` and
 checked with `attw`. Node.js 22 or later, tested on 22, 24 and 26. Runnable programs are in the
 repository's `examples/` folder.
 
@@ -108,8 +109,7 @@ console.log(lookup(cs, "zz").found); // an unknown code is TERM_CODE_UNKNOWN, ne
 console.log(validateUcum("mmol/L").valid, ucumEqual("N", "kg.m/s2"), ucumEqual("mg", "g"));
 ```
 
-Expected output. Most lines are values the README asserts; the rest follow from the type
-declarations. We have not run this exact snippet.
+Expected output, from running this snippet against the published package:
 
 ```text
 http://loinc.org

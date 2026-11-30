@@ -1,4 +1,4 @@
-# @cosyte/mllp reference (0.1.8)
+# @cosyte/mllp reference (0.1.17)
 
 Detail from the published README and type declarations. Placeholder application and facility
 names and synthetic control ids only; no sample carries a name, a date of birth, an identifier or
@@ -96,6 +96,11 @@ void main();
   security warning.
 - A TLS configuration the package will not open a connection on rejects `connect()` or
   `listen()` with `MllpTlsConfigurationError`; branch on its `code`, not its message.
+- `tls.pfx` with `passphrase` takes a PKCS#12 file in place of `cert` and `key`, on a client and
+  a server. A file the TLS library cannot load rejects with `MLLP_TLS_PFX_REJECTED` before a socket
+  opens; `pfx` together with `cert` or `key` throws `MLLP_TLS_CREDENTIAL_CONFLICT` at creation.
+- The `tls` options are copied when a client or server is created; a later change to your object
+  does not reach the socket.
 - Failed handshakes on a server surface as `tlsClientError` events and the server keeps serving.
 
 ## 3. Server acknowledgement modes
@@ -113,12 +118,17 @@ From the `ServerOptions` declarations:
 auto-ACK is downgraded to `AE` (and a `nack` event fires with reason
 `"uncorrelatable-inbound"` or `"discarded-bytes"`) when the inbound has no readable MSH, an empty
 MSH-10, a batch or concatenated payload, or bytes the decoder discarded. A handler failure fires
-`nack` with reason `"handler-rejected"`.
+`nack` with reason `"handler-rejected"`. A UTF-8 byte order mark before the `MSH` is skipped for
+reading the header.
 
 Other server options: `framing` (FrameReader tolerances, for example `maxFrameSizeBytes`),
 `onWarning`, `keepaliveIntervalMs` (TCP keepalive), `deadPeerTimeoutMs` (idle close),
-`drainTimeoutMs` (default 30000), `tls`, `allowWildcardBind`. `createStarterServer` adds `port`,
-`host` and `handleSignals`.
+`drainTimeoutMs` (default 30000), `tls`, `allowWildcardBind`, `maxConnections`, `noDelay`.
+`createStarterServer` adds `port`, `host` and `handleSignals`.
+
+`server.close()` reads nothing more on each connection, waits for every handler still running and
+the ACK it writes, then closes. On a fatal framing error a connection does the same for the frames
+it already delivered, so a sender is not made to resend a message you committed.
 
 ## 4. Client defaults and send outcomes
 
@@ -126,10 +136,14 @@ Other server options: `framing` (FrameReader tolerances, for example `maxFrameSi
 `ackTimeoutMs: 30000`, `correlateByControlId: false` (FIFO), `pipeline: true`,
 `highWaterMark: 64`, `onBackpressure: "reject"`, `handleSignals: false`. Other options:
 `onMessage`, `retryStrategy`, `drainTimeoutMs`, `framing`, `keepaliveIntervalMs`,
-`deadPeerTimeoutMs`, `tls`.
+`deadPeerTimeoutMs`, `tls`, `connectTimeoutMs` (unset means no bound), `noDelay`.
+
+In FIFO mode a frame with no readable MSA-1 still settles the oldest send, and the client emits
+the `warning` `MLLP_ACK_FIFO_MSA1_UNREADABLE`.
 
 `client.send(payload, opts?)` resolves with the ACK payload. `opts` takes `signal`,
-`ackTimeoutMs`, `applicationAckTimeoutMs` and `onCommitAck`. It rejects with:
+`ackTimeoutMs` (bounds this send's wait for its acknowledgment), `applicationAckTimeoutMs` and
+`onCommitAck`. It rejects with:
 
 | Error | Meaning | Resend? |
 | --- | --- | --- |
@@ -188,7 +202,9 @@ void main();
   raises `MLLP_ACK_INBOUND_UNPARSEABLE`.
 - Shortcuts: `buildAckAA`, `buildAckAE`, `buildAckAR`, `buildAckCA`, `buildAckCE`, `buildAckCR`.
   `detectMode(inbound)` returns `"original"` or `"enhanced"` and rethrows a parse failure.
-- Missing peer: `MllpPeerMissingError` (`code: "MLLP_PEER_MISSING"`). Install `@cosyte/hl7`.
+- Missing peer: `MllpPeerMissingError` (`code: "MLLP_PEER_MISSING"`). Install `@cosyte/hl7`
+  (`^0.1.5 || ^0.2.0`). On 0.2, the HL7 codes in `warnings` and on a rethrown parse error carry
+  the `HL7_` prefix.
 - Without the peer, `buildRawAck(payload, code)` from the root entry point builds a minimal
   original-mode ACK from the MSH alone.
 
@@ -211,11 +227,13 @@ It also offers `split(n)` for chunked reads, `pause()` and `resume()` for backpr
 
 ## 7. Warning codes
 
-11 stable framing and correlation warning codes (renaming one is a breaking change):
+11 stable framing and correlation warning codes. The set is open: a code may be added in any
+release, so keep a default branch, and a renamed or removed code is a change you must act on.
 `MLLP_MISSING_LEADING_VT`, `MLLP_FS_WITHOUT_CR`, `MLLP_LF_AFTER_FS`, `MLLP_LEADING_WHITESPACE`,
 `MLLP_TRAILING_BYTES`, `MLLP_PAYLOAD_CONTAINS_VT`, `MLLP_PAYLOAD_CONTAINS_FS`,
 `MLLP_EMPTY_PAYLOAD`, `MLLP_FRAME_TOO_LARGE`, `MLLP_ACK_UNMATCHED_CONTROL_ID`,
-`MLLP_ACK_AFTER_TIMEOUT`.
+`MLLP_ACK_AFTER_TIMEOUT`. `MLLP_PAYLOAD_CONTAINS_VT` and `MLLP_PAYLOAD_CONTAINS_FS` also arrive as
+the code of a thrown `MllpFramingError` when a frame is refused whole.
 
 `MLLP_MISSING_LEADING_VT` and `MLLP_FS_WITHOUT_CR` render the hex of one byte in their message,
 which on a stream missing its leading VT is the first content byte. Log `code` and `byteOffset`

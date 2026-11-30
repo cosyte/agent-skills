@@ -35,9 +35,9 @@ rendered or certified. The certification is always the consumer's.
 Use another skill when:
 
 - Parsing or building the source format: cosyte-hl7, cosyte-ccda, cosyte-fhir, cosyte-x12,
-  cosyte-ncpdp, cosyte-dicom. For DICOM Annex E Retain or Clean options, use `deidentify` from
-  `@cosyte/dicom` (cosyte-dicom): this package's DICOM adapter takes only `policy`, `uidMap` and
-  `uidRoot`.
+  cosyte-ncpdp, cosyte-dicom. This package's DICOM adapter takes three PS3.15 Annex E options
+  (`CleanDescriptors`, `RetainPatientCharacteristics`, `RetainDeviceIdentity`); for the others, use
+  `deidentify` from `@cosyte/dicom` (cosyte-dicom).
 - NCPDP SCRIPT: this package refuses it. ASTM: the README lists no adapter for it.
 - Synthetic test fixtures: cosyte-synth. The `cosyte redact` command: cosyte-cli.
 
@@ -48,15 +48,20 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-deid`. The 
 agent how to install the package:
 
 ```bash
-npm install @cosyte/deid
+npm install --save-exact @cosyte/deid
 # plus the parser for each format you de-identify, for example:
-npm install @cosyte/deid @cosyte/hl7
+npm install --save-exact @cosyte/deid @cosyte/hl7
 ```
 
+- The README says to pin an exact version: every release is a patch, a breaking one included, and
+  its changelog entry says what a caller must change. 0.2.19 changed what the output keeps (display
+  text, below).
 - The core has zero third-party runtime dependencies (every primitive is `node:crypto`). Each adapter
-  is a subpath (`@cosyte/deid/hl7`, `/ccda`, `/fhir`, `/x12`, `/ncpdp`, `/dicom`) whose parser
-  (`@cosyte/hl7`, `@cosyte/ccda`, `@cosyte/fhir`, `@cosyte/x12`, `@cosyte/ncpdp`, `@cosyte/dicom`) is
-  an optional peer dependency, every one with the range `^0.1.0`.
+  is a subpath (`@cosyte/deid/hl7`, `/ccda`, `/fhir`, `/x12`, `/ncpdp`, `/dicom`) whose parser is an
+  optional peer dependency accepting its 0.1 and 0.2 lines: `@cosyte/hl7` and `@cosyte/fhir`
+  `^0.1.8 || ^0.2.0`, `@cosyte/ccda` and `@cosyte/ncpdp` `^0.1.6 || ^0.2.0`, `@cosyte/x12`
+  `^0.1.10 || ^0.2.0`, `@cosyte/dicom` `^0.1.11 || ^0.2.0`. Each adapter gives the same output on
+  either line.
 - `package.json`: `engines.node` `>=22.0.0`; ESM and CJS builds with types for every entry point.
 
 ## Example prompt

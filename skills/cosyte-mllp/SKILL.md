@@ -4,7 +4,7 @@ description: "Send and receive HL7 v2 messages over MLLP in Node.js with @cosyte
 license: MIT
 metadata:
   package: "@cosyte/mllp"
-  version: "0.1.8"
+  version: "0.1.17"
   docs: "https://docs.cosyte.com/mllp/intro"
 ---
 
@@ -34,18 +34,21 @@ Use another skill when:
 ## Install
 
 ```bash
-npm install @cosyte/mllp
+npm install --save-exact @cosyte/mllp
 # the README's form
-pnpm add @cosyte/mllp
+pnpm add --save-exact @cosyte/mllp
 
 # optional peer, needed only for the ack-from-hl7 subpath
-pnpm add @cosyte/hl7
+pnpm add --save-exact @cosyte/hl7
 ```
 
-`engines.node` is `>=22.0.0` (tested on 22, 24 and 26). Published dual ESM and CommonJS, each
-with its own type declarations. Zero runtime dependencies. Three code subpaths: `@cosyte/mllp`,
-`@cosyte/mllp/testing` and `@cosyte/mllp/ack-from-hl7`. The payload API is Buffer-first: messages
-are raw bytes and charset decoding is yours.
+The README says to pin the exact version and read the changelog before upgrading: every release
+is a patch, and a patch may carry a change you must act on. `engines.node` is `>=22.0.0` (tested
+on 22, 24 and 26). Published dual ESM and CommonJS, each with its own type declarations. Zero
+runtime dependencies. Four code subpaths: `@cosyte/mllp`, `@cosyte/mllp/testing`,
+`@cosyte/mllp/ack-from-hl7` and `@cosyte/mllp/arbitraries` (fast-check generators, which need
+`fast-check` installed). The `@cosyte/hl7` peer range is `^0.1.5 || ^0.2.0`. The payload API is
+Buffer-first: messages are raw bytes and charset decoding is yours.
 
 ## Minimal example
 
@@ -162,14 +165,22 @@ bind-safety details. A full example is in `references/REFERENCE.md`.
   `createServer(opts?)` plus `server.listen(port, host?)` for full control (set `autoAck` yourself).
 - `createStarterClient({ host, port })`: an already-connected client. `createClient(opts)` plus
   `client.connect()` for full control. `client.send(payload)` resolves with the ACK `Buffer`.
-- `close({ drainTimeoutMs })` drains in-flight sends; `Symbol.asyncDispose` on every closeable;
-  `AbortSignal` on every awaitable; `getStats()` returns JSON-serialisable counters.
+- `close({ drainTimeoutMs })` drains in-flight sends; `server.close()` stops reading, waits for
+  the handlers still running and sends their ACKs before it closes each connection.
+  `Symbol.asyncDispose` on every closeable; `AbortSignal` on every awaitable; `getStats()` returns
+  JSON-serializable counters.
+- Limits: `connectTimeoutMs` on a client bounds the connect and TLS handshake;
+  `maxConnections` on a server closes a connection over the cap at accept and reports it on the
+  `connectionRejected` event (`MLLP_CONNECTION_LIMIT_REACHED`). `noDelay` (default `true`) turns
+  Nagle's algorithm off on every socket.
 - Server event `nack` (`NackEvent`: `connectionId`, `ackCode`, `reason`); connections emit
   `stateChange` across `CONNECTING`, `CONNECTED`, `DRAINING`, `RECONNECTING`, `DISCONNECTED`,
   `CLOSED`.
 - `encodeFrame(payload)`, `FrameReader`: framing without a socket, 11 stable warning codes.
 - `buildRawAck(payload, code)`: parser-free ACK from raw bytes, downgrading a positive code it
   cannot correlate. `MllpAckError`: throw from a handler to choose `AR`.
+- `selectAckCode({ msh15, msh16, outcome })`: the acknowledgement code to send, by the table the
+  server's auto-ACK uses (accept-mode `CA`, `CE`, `CR` where MSH-15 asks for one).
 - Send outcomes: `MllpNeverDeliveredError` (never written, safe to resend) against
   `MllpUnknownFateError` (the peer may hold it, do not blindly resend), plus `MllpTimeoutError`,
   `MllpBackpressureError`, `MllpConnectionError` and others listed in the reference.
@@ -190,7 +201,12 @@ bind-safety details. A full example is in `references/REFERENCE.md`.
 - The transport does not parse HL7. Use `cosyte-hl7` (or the `ack-from-hl7` subpath) for that.
 - Read the known limitations page before you depend on it:
   https://github.com/cosyte/mllp/blob/main/docs-content/limitations.md
-- Known defects: none on our list for 0.1.8.
+- A frame with a stray `VT` or `FS` inside it is refused whole: the reader delivers nothing from
+  it and throws `MllpFramingError` coded `MLLP_PAYLOAD_CONTAINS_VT` or `MLLP_PAYLOAD_CONTAINS_FS`,
+  and the connection closes after acknowledging the frames delivered before it.
+- With `@cosyte/hl7` 0.2 as the peer, every HL7 code `ack-from-hl7` passes through carries the
+  `HL7_` prefix (`HL7_ACK_NO_CORRELATION_ID`, `HL7_NO_MSH_SEGMENT`).
+- Known defects: none on our list for 0.1.17.
 
 ## PHI handling
 
