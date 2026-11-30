@@ -1,6 +1,6 @@
-# @cosyte/terminology reference (0.2.0)
+# @cosyte/terminology reference (0.2.1)
 
-Everything here comes from the published 0.2.0 README and type declarations. Check
+Everything here comes from the published 0.2.1 README and type declarations. Check
 `node_modules/@cosyte/terminology/dist/index.d.ts` for any name not listed.
 
 ## Code-system identity
@@ -195,7 +195,10 @@ ingredientsOf(graph, "99999999")    { found: false, code: "TERM_RXNORM_UNKNOWN_R
   not claimed.
 - Loaded releases (a code system's concepts, GEM and complex-map entries, a drug graph's concepts,
   edges and NDCs) are frozen read-only views, not `Map` instances. They cannot be
-  `structuredClone`d or posted to a worker; copy what you need (`new Map(cs.concepts)`).
+  `structuredClone`d or posted to a worker; copy what you need (`new Map(cs.concepts)`). Since 0.2.1
+  `set`, `delete` or `clear` on one of these maps, or on the UCUM table's `atomByCode` and
+  `prefixByCode`, throws `TerminologyError` with `TERM_MODEL_IMMUTABLE`, where it threw a
+  `TypeError`: catch that and check `err.code`.
 - An `RXCUI` no defining atom could type is left out of the graph and reported as
   `TERM_RXNORM_UNTYPED_CONCEPT` on `graph.warnings`.
 - The "What is bundled" section of the README states what is distributed and under whose copyright;
@@ -206,7 +209,11 @@ ingredientsOf(graph, "99999999")    { found: false, code: "TERM_RXNORM_UNKNOWN_R
 - `TerminologyError` is thrown only for `TERMINOLOGY_FATAL_CODES` (`FATAL_CODES` before 0.2.0, kept
   as a deprecated alias): `TERM_CONCEPTMAP_MALFORMED`,
   `TERM_CODESYSTEM_MALFORMED`, `TERM_VALUESET_MALFORMED`, `TERM_CROSSWALK_MALFORMED`,
-  `TERM_MAP_NOT_INVERTIBLE`. Its `message` is value-free; branch on `err.code`.
+  `TERM_MAP_NOT_INVERTIBLE`, and since 0.2.1 `TERM_MODEL_IMMUTABLE` (a write to a loaded model's
+  lookup map) and `TERM_UCUM_DEFINITION_CYCLIC`, `TERM_UCUM_NO_LINEAR_DEFINITION` and
+  `TERM_UCUM_DEFINITION_UNPARSEABLE` (from `reduce`, for an atom in a unit node you assembled
+  yourself; no expression `parseUcum` accepts reaches them). Its `message` is value-free; branch on
+  `err.code`.
 - `DIAGNOSTIC_CODES` (typed outcomes and load warnings): `TERM_TRANSLATE_UNMAPPED`,
   `TERM_SYSTEM_UNRECOGNIZED`, `TERM_RRF_MALFORMED_ROW`, `TERM_CSV_MALFORMED`,
   `TERM_FIXED_WIDTH_MALFORMED`, `TERM_FHIR_CONCEPT_MALFORMED`, `TERM_CODE_UNKNOWN`,

@@ -1,6 +1,6 @@
 # @cosyte/dicom reference
 
-Fuller API detail for the `cosyte-dicom` skill. Version read: `0.2.0`. Every name below is exported
+Fuller API detail for the `cosyte-dicom` skill. Version read: `0.2.1`. Every name below is exported
 from the main entry point `@cosyte/dicom`. Facts come from the published README, the type
 declarations and the docs.cosyte.com/dicom pages the README links; where a page is longer, this file
 points to it rather than paraphrasing it.

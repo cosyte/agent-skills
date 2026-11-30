@@ -4,7 +4,7 @@ description: "De-identify healthcare data in Node.js and TypeScript with @cosyte
 license: MIT
 metadata:
   package: "@cosyte/deid"
-  version: "0.2.20"
+  version: "0.2.21"
   docs: "https://docs.cosyte.com/deid/intro"
 ---
 
@@ -106,7 +106,8 @@ loci: 3
   `deidentificationMethodCodes` and `optionDeclarations`. Options: `policy`, `uidMap`, `uidRoot`,
   `annexEOptions` (each of the three is refused under a policy named `safe-harbor`).
 - `deidentify(model, options?)`: the format-agnostic core over `{ loci }`; with no options it applies
-  the built-in Safe Harbor policy. `DeidOptions`: `policy`, `retainedLoci`, `context`, `redactor`,
+  the built-in Safe Harbor policy. Since 0.2.21 every entry point refuses an `options` that is not an
+  object (`null`, a string, a number) with `DEID_POLICY_INVALID`: pass an object or leave it out. `DeidOptions`: `policy`, `retainedLoci`, `context`, `redactor`,
   `keepDisplayText`.
 - FHIR-only options: `keepPatientAnimal` (an animal patient's coded species, breed and gender
   status, off by default), `keepEmbeddedContent` (the kinds of attachment or binary content to keep;

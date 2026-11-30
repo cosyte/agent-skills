@@ -1,7 +1,7 @@
-# @cosyte/fhir reference (0.2.0)
+# @cosyte/fhir reference (0.2.1)
 
-Everything here comes from the published 0.2.0 README and type declarations and the 0.2.0
-changelog entry. The package exports a few hundred names from its main entry point; this page
+Everything here comes from the published 0.2.1 README and type declarations and the 0.2.0 and
+0.2.1 changelog entries. The package exports a few hundred names from its main entry point; this page
 groups the ones most tasks need. Check `node_modules/@cosyte/fhir/dist/index.d.ts` for the rest.
 Every code starts `FHIR_` since 0.2.0.
 
@@ -23,7 +23,9 @@ Every code starts `FHIR_` since 0.2.0.
   compares quantity only, `toBigInt` is exact for integer values, `toNumber` is the explicit lossy
   escape. `FhirInteger64` keeps the full 64-bit range as text with a `toBigInt()` view. `decimal()`,
   `integer64()` and `toBigInt()` refuse bad input with `FhirValueError`, coded from
-  `FHIR_VALUE_ERROR_CODES`, whose message does not quote the number text.
+  `FHIR_VALUE_ERROR_CODES`, whose message does not quote the number text. Since 0.2.1 a decimal
+  whose exponent leaves a fraction gives `FHIR_DECIMAL_NOT_INTEGER` and one too large to hold as a
+  `bigint` gives `FHIR_DECIMAL_TOO_LARGE`, where a native `RangeError` was thrown before.
 - `resolvePath(node, path)` and `pathExists(node, path)` walk dotted element paths with `[x]` choice
   suffixes (no functions, no filters). In 0.2.0 a repeating last segment comes back as the list node,
   not its items; flatten with `isList(node) ? node.items : [node]`.
@@ -71,7 +73,7 @@ Every code starts `FHIR_` since 0.2.0.
   DocumentReference), the R4 narrative rules on `Narrative.div`, Quantity and UCUM shape, binding
   strength, and your profiles (fixed and pattern values, must-support, slicing, cardinality, type,
   reference target, length and value bounds, FHIRPath invariants).
-- `FHIR_VALIDATION_CODES` (51 in 0.2.0): `FHIR_UNKNOWN_ELEMENT`, `FHIR_RESOURCE_TYPE_UNKNOWN`,
+- `FHIR_VALIDATION_CODES` (51 in 0.2.1): `FHIR_UNKNOWN_ELEMENT`, `FHIR_RESOURCE_TYPE_UNKNOWN`,
   `FHIR_RESOURCE_NOT_MODELED`, `FHIR_TYPE_MISMATCH`, `FHIR_CHOICE_AMBIGUOUS`,
   `FHIR_CARDINALITY_MIN`, `FHIR_CARDINALITY_MAX`, `FHIR_PRIMITIVE_INVALID`, `FHIR_CODE_INVALID`,
   `FHIR_UNHANDLED_MODIFIER_EXTENSION`, `FHIR_DUPLICATE_PROPERTY`, `FHIR_ARRAY_WRAPPED_SCALAR`,

@@ -4,7 +4,7 @@ description: "Parse, read, edit and serialize HL7 v2 messages in Node.js and Typ
 license: MIT
 metadata:
   package: "@cosyte/hl7"
-  version: "0.2.0"
+  version: "0.2.1"
   docs: "https://docs.cosyte.com/hl7/intro"
 ---
 
@@ -174,7 +174,7 @@ Every datetime is a fidelity `TS` (`raw`, `precision`, `hasTimezone`, parts), no
   `with*` methods, which return a new message.
 - Every code carries the `HL7_` prefix since 0.2.0 (`HL7_UNKNOWN_SEGMENT`, not `UNKNOWN_SEGMENT`).
   Compare against the registry (`HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT`), not a string literal.
-- Known defects: none on our list for 0.2.0.
+- Known defects: none on our list for 0.2.1.
 
 ## PHI handling
 

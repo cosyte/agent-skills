@@ -4,7 +4,7 @@ description: "Parse DICOM Part 10 files (.dcm, DICOMDIR) in Node.js and TypeScri
 license: MIT
 metadata:
   package: "@cosyte/dicom"
-  version: "0.2.0"
+  version: "0.2.1"
   docs: "https://docs.cosyte.com/dicom/intro"
 ---
 
