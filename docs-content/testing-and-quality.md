@@ -41,7 +41,8 @@ every page. The same job then runs the shared dash gate, which fails on an em da
 in any spelling in a tracked file or its name, and the `CLAUDE.md` card check.
 
 Beside it, CI runs `actionlint` on the workflows and CodeQL, and a pull request title must follow
-Conventional Commits.
+Conventional Commits. A separate job scans a pull request's title, body and commit messages for an
+em or en dash; it is not a required check, since a Dependabot body quotes upstream release notes.
 
 ## What it cannot catch
 
