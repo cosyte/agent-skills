@@ -1,6 +1,6 @@
 name: PR title
 
-# A thin caller of the shared Conventional Commits check (ST24): with squash merges the pull
+# A thin caller of the shared Conventional Commits check: with squash merges the pull
 # request title becomes the commit on main, so the title is what gets checked. The check itself
 # lives once, in cosyte/.github, at the published workflows reference every Cosyte repo uses.
 
