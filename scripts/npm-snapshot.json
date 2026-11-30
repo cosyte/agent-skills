@@ -18,7 +18,7 @@
       "latest": "0.2.21"
     },
     "@cosyte/dicom": {
-      "latest": "0.2.0"
+      "latest": "0.2.1"
     },
     "@cosyte/fhir": {
       "latest": "0.2.0"

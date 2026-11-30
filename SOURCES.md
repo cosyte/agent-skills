@@ -93,7 +93,7 @@ name says it is deprecated. The `cosyte-synth` blocks ran with `@cosyte/synth` 0
 | `@cosyte/x12` | 0.2.0 | cosyte-x12 | https://docs.cosyte.com/x12/intro |
 | `@cosyte/fhir` | 0.2.0 | cosyte-fhir | https://docs.cosyte.com/fhir/intro |
 | `@cosyte/ccda` | 0.2.0 | cosyte-ccda | https://docs.cosyte.com/ccda/intro |
-| `@cosyte/dicom` | 0.2.0 | cosyte-dicom | https://docs.cosyte.com/dicom/intro |
+| `@cosyte/dicom` | 0.2.1 | cosyte-dicom | https://docs.cosyte.com/dicom/intro |
 | `@cosyte/ncpdp` | 0.2.0 | cosyte-ncpdp | https://docs.cosyte.com/ncpdp/intro |
 | `@cosyte/astm` | 0.2.0 | cosyte-astm | https://docs.cosyte.com/astm/intro |
 | `@cosyte/terminology` | 0.2.0 | cosyte-terminology | https://docs.cosyte.com/terminology/intro |
