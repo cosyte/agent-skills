@@ -29,24 +29,29 @@ rendered or certified. The certification is always the consumer's.
 Use another skill when:
 
 - Parsing or building the source format: cosyte-hl7, cosyte-ccda, cosyte-fhir, cosyte-x12,
-  cosyte-ncpdp, cosyte-dicom. For DICOM Annex E Retain or Clean options, use `deidentify` from
-  `@cosyte/dicom` (cosyte-dicom): this package's DICOM adapter takes only `policy`, `uidMap` and
-  `uidRoot`.
+  cosyte-ncpdp, cosyte-dicom. This package's DICOM adapter takes three PS3.15 Annex E options
+  (`CleanDescriptors`, `RetainPatientCharacteristics`, `RetainDeviceIdentity`); for the others, use
+  `deidentify` from `@cosyte/dicom` (cosyte-dicom).
 - NCPDP SCRIPT: this package refuses it. ASTM: the README lists no adapter for it.
 - Synthetic test fixtures: cosyte-synth. The `cosyte redact` command: cosyte-cli.
 
 ## Install
 
 ```bash
-npm install @cosyte/deid
+npm install --save-exact @cosyte/deid
 # plus the parser for each format you de-identify, for example:
-npm install @cosyte/deid @cosyte/hl7
+npm install --save-exact @cosyte/deid @cosyte/hl7
 ```
 
+- The README says to pin an exact version: every release is a patch, a breaking one included, and
+  its changelog entry says what a caller must change. 0.2.19 changed what the output keeps (display
+  text, below).
 - The core has zero third-party runtime dependencies (every primitive is `node:crypto`). Each adapter
-  is a subpath (`@cosyte/deid/hl7`, `/ccda`, `/fhir`, `/x12`, `/ncpdp`, `/dicom`) whose parser
-  (`@cosyte/hl7`, `@cosyte/ccda`, `@cosyte/fhir`, `@cosyte/x12`, `@cosyte/ncpdp`, `@cosyte/dicom`) is
-  an optional peer dependency, every one with the range `^0.1.0`.
+  is a subpath (`@cosyte/deid/hl7`, `/ccda`, `/fhir`, `/x12`, `/ncpdp`, `/dicom`) whose parser is an
+  optional peer dependency accepting its 0.1 and 0.2 lines: `@cosyte/hl7` and `@cosyte/fhir`
+  `^0.1.8 || ^0.2.0`, `@cosyte/ccda` and `@cosyte/ncpdp` `^0.1.6 || ^0.2.0`, `@cosyte/x12`
+  `^0.1.10 || ^0.2.0`, `@cosyte/dicom` `^0.1.11 || ^0.2.0`. Each adapter gives the same output on
+  either line.
 - `package.json`: `engines.node` `>=22.0.0`; ESM and CJS builds with types for every entry point.
 
 ## Minimal example
@@ -94,9 +99,15 @@ loci: 3
   `telecom` text).
 - `deidentifyDicom(dataset, options?)` and `deidentifyDicomBuffer(bytes, options?)` (`/dicom`): also
   return `warnings`, `burnedInAnnotationHazard`, `metadataOnly: true`, `uidReferentialIntegrity`,
-  `deidentificationMethodCodes` and `optionDeclarations`. Options: `policy`, `uidMap`, `uidRoot`.
-- `deidentify(model, options)`: the format-agnostic core over `{ loci }`. `DeidOptions`: `policy`,
-  `retainedLoci`, `context`, `redactor`.
+  `deidentificationMethodCodes` and `optionDeclarations`. Options: `policy`, `uidMap`, `uidRoot`,
+  `annexEOptions` (each of the three is refused under a policy named `safe-harbor`).
+- `deidentify(model, options?)`: the format-agnostic core over `{ loci }`; with no options it applies
+  the built-in Safe Harbor policy. `DeidOptions`: `policy`, `retainedLoci`, `context`, `redactor`,
+  `keepDisplayText`.
+- FHIR-only options: `keepPatientAnimal` (an animal patient's coded species, breed and gender
+  status, off by default), `keepEmbeddedContent` (the kinds of attachment or binary content to keep;
+  every kind is removed by default) and `transformLabels` (an opt-in `meta.security` label on each
+  changed resource).
 - `createDeidContext({ key, dateShiftSeed?, patientId?, maxShiftDays? })`, `createDeidRegistry({ key })`
   with `forPatient`, `pseudonym`, `remapUid`.
 - `SAFE_HARBOR_POLICY`, `defineDeidPolicy`, `SAFE_HARBOR_PROFILE`, `LIMITED_DATA_SET_PROFILE`,
@@ -105,6 +116,11 @@ loci: 3
   `formatExpertDeterminationSupportReport(report)`, `EXPERT_DETERMINATION_DISCLAIMER`.
 - `FreeTextRedactor` (type), `SAFE_HARBOR_CATEGORIES`, `DEID_DISPOSITION_CODES`, `OUTPUT_LABEL`,
   `WITHHELD_LOCUS_TOKEN`, `DeidError` with `code` from `FATAL_CODES`.
+- Input a format's parser refuses throws `DeidError` (`DEID_INPUT_UNPARSEABLE`, or
+  `DEID_FORMAT_UNSUPPORTED` or `DEID_POLICY_INVALID`), never the parser's own error; read
+  `err.parserCode` for the parser's code. Since 0.2.14 a handler that caught `Hl7ParseError`,
+  `X12ParseError`, `FhirCodecError`, `CcdaParseError` or a DICOM or NCPDP parse error from these
+  functions catches `DeidError` instead.
 
 ## Limits and known defects
 
@@ -114,11 +130,23 @@ loci: 3
 - Free text is block-by-default: no NLP model and no built-in regex scrub. A BYO redactor's result is
   trusted as consumer-asserted and not re-scanned; its completeness is yours. If it throws or returns
   nothing, the locus is blocked.
+- Display text beside a code is removed by default since 0.2.19, and the code kept: a FHIR
+  `Coding.display` and `CodeableConcept.text`, the text components of an HL7 v2 `CE`, `CWE`, `CNE`
+  or `CF` (`OBX-5` and `NTE-4` included), a C-CDA `displayName` and a body `<originalText>`, and a
+  DICOM Long Code Value `(0008,0119)`. Each removal is a `DEID_DISPLAY_TEXT_REMOVED` manifest row.
+  To keep it, define a policy with its own name (`defineDeidPolicy({ name: "..." })`) and pass
+  `keepDisplayText: true`, only for documents whose display text you know carries nothing
+  identifying; a policy named `safe-harbor` refuses the option with `DEID_POLICY_INVALID`. DICOM Code
+  Meaning and Long Code Value are always removed.
 - Positions no rule names are not de-identified; a pass counts them on `unexaminedResiduals`, and a
   count is not a removal. Examples from the README: HL7 v2 provider names (PV1-7/8, OBR-16) and GT1-51
   in retained segments; C-CDA entry service dates, entry ids, in-entry performer names and
-  family-history demographics; a FHIR `ContactPoint` outside a person resource, an organisation's
+  family-history demographics; a FHIR `ContactPoint` outside a person resource, an organization's
   `name`, an employer `Organization` resource. Hand `unexaminedResiduals` to the support report.
+- HL7 v2: one message per call; a message with more than one `MSH` is refused with
+  `DEID_FORMAT_UNSUPPORTED`. Split a batch with `splitBatch` from `@cosyte/hl7` first.
+- FHIR: a key R4 does not define at its position, or a value of a shape R4 does not define there, is
+  blocked, and element ids and resource ids are replaced with every reference still resolving.
 - NCPDP SCRIPT is refused with `DEID_FORMAT_UNSUPPORTED`, with no partial output.
 - NCPDP Telecom, one transaction per message: a transmission that decodes to more than one
   transaction, whose header declares more than one, or whose decode carries
@@ -132,11 +160,11 @@ loci: 3
   recorded as a blocked manifest row, a segment the pass has no shape for is removed whole, and
   `unexaminedResiduals` is always empty for X12. Expect more removals than a 0.1 release made.
 - DICOM is metadata-only. When `burnedInAnnotationHazard` is `true`, do not release the image on
-  metadata alone. The DICOM pass is always the full PS3.15 Basic Profile; `policy` selects the label,
-  and `context` is not used. Replacement UIDs agree only within one call unless you pass a shared
+  metadata alone. The DICOM pass always applies the full PS3.15 Basic Profile, plus any
+  `annexEOptions` you name; `policy` selects the label, and `context` is not used. Replacement UIDs agree only within one call unless you pass a shared
   `uidMap`. The residuals listed by cosyte-dicom for `@cosyte/dicom`'s `deidentify` apply here too.
-- De-identification Method `(0012,0063)` is written as four Values of at most 64 characters each
-  (since 0.2.1), the last `policy "<name>"`. In the policy name a backslash is written as `/` and any
+- De-identification Method `(0012,0063)` is written as Values of at most 64 characters each (four
+  with no Annex E option, one more per option applied), the last `policy "<name>"`. In the policy name a backslash is written as `/` and any
   character outside printable ASCII as `?`, and a name too long for its Value is cut and ends in
   `...`. The coded `(0012,0064)` names the profile.
 - Date shift and keyed surrogates are not Safe Harbor: a policy labelled `safe-harbor` that uses them

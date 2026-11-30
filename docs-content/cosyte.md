@@ -16,10 +16,11 @@ source is [skills/cosyte/SKILL.md](https://github.com/cosyte/agent-skills/blob/m
 It maps the data or the task to a package and its skill, names the common combinations, and states
 how the parsers behave and the PHI rules that hold for every package:
 
-- `@cosyte/x12`, `ccda`, `ncpdp` and `astm` are lenient on parse and spec-clean on emit: a tolerated
-  deviation becomes a warning with a stable code, so read the warnings.
-- Dates are not JavaScript `Date` objects, and no parser assumes a timezone.
-- No round trip is promised byte for byte unless the package skill says the package guarantees one.
+- The parsers are lenient on parse: a tolerated deviation becomes a warning with a stable code, so
+  read the warnings. Since the 0.2.0 releases every code carries its library's prefix.
+- Dates are not JavaScript `Date` objects, and no parser assumes a timezone; `@cosyte/dates`
+  converts the date parts the parsers return.
+- No round trip is promised byte for byte unless the package skill says the package gives one.
 - Synthetic data only; log diagnostic codes and positions, not values; and never describe these
   libraries, or what they output, as compliant with any regulation.
 
@@ -36,7 +37,7 @@ The routing table, as the skill gives it:
 | --- | --- | --- |
 | HL7 v2 message text (pipe-delimited, starts with MSH; ADT, ORU, ORM, SIU; segments like PID, OBX) | `@cosyte/hl7` | [cosyte-hl7](./cosyte-hl7.md) |
 | Sending or receiving HL7 v2 over TCP with MLLP framing, ACKs, TLS | `@cosyte/mllp` | [cosyte-mllp](./cosyte-mllp.md) |
-| X12 EDI (`ISA*...~`): 835, 837P/I/D, 270, 271, 276, 277, 278, 820, 834, 999, TA1 | `@cosyte/x12` | [cosyte-x12](./cosyte-x12.md) |
+| X12 EDI (`ISA*...~`): 835, 837P/I/D, 270, 271, 276, 277, 278, 820, 834, 999, 997, TA1 | `@cosyte/x12` | [cosyte-x12](./cosyte-x12.md) |
 | FHIR R4 JSON or XML resources and bundles, FHIR validation | `@cosyte/fhir` | [cosyte-fhir](./cosyte-fhir.md) |
 | C-CDA or CDA R2 XML documents (CCD, discharge summary, referral note) | `@cosyte/ccda` | [cosyte-ccda](./cosyte-ccda.md) |
 | DICOM Part 10 files (`.dcm`), tags, metadata, pixel data fragments | `@cosyte/dicom` | [cosyte-dicom](./cosyte-dicom.md) |

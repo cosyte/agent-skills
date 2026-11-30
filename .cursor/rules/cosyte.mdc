@@ -18,7 +18,7 @@ defects, and its PHI guidance.
 | --- | --- | --- |
 | HL7 v2 message text (pipe-delimited, starts with MSH; ADT, ORU, ORM, SIU; segments like PID, OBX) | `@cosyte/hl7` | cosyte-hl7 |
 | Sending or receiving HL7 v2 over TCP with MLLP framing, ACKs, TLS | `@cosyte/mllp` | cosyte-mllp |
-| X12 EDI (`ISA*...~`): 835, 837P/I/D, 270, 271, 276, 277, 278, 820, 834, 999, TA1 | `@cosyte/x12` | cosyte-x12 |
+| X12 EDI (`ISA*...~`): 835, 837P/I/D, 270, 271, 276, 277, 278, 820, 834, 999, 997, TA1 | `@cosyte/x12` | cosyte-x12 |
 | FHIR R4 JSON or XML resources and bundles, FHIR validation | `@cosyte/fhir` | cosyte-fhir |
 | C-CDA or CDA R2 XML documents (CCD, discharge summary, referral note) | `@cosyte/ccda` | cosyte-ccda |
 | DICOM Part 10 files (`.dcm`), tags, metadata, pixel data fragments | `@cosyte/dicom` | cosyte-dicom |
@@ -44,23 +44,27 @@ Common combinations:
 These points are stated across the parser READMEs, type declarations and documentation pages; the
 package skill has the specifics.
 
-- `@cosyte/x12`, `ccda`, `ncpdp` and `astm` describe themselves as lenient on parse and spec-clean
-  on emit: a tolerated deviation becomes a warning with a stable code rather than an exception.
-  Read the warnings; do not ignore them.
-- Dates are not JavaScript `Date` objects. `@cosyte/hl7`, `x12`, `ccda`, `dicom`, `ncpdp` and
-  `astm` each export `toObject`, `toISO` and `toDate` with the same shapes and the same rule: no
-  timezone is ever assumed, so `toDate` needs a stated offset. When importing two parsers in one
-  file, alias the names (`import { toISO as x12ToISO } from "@cosyte/x12"`).
+- The parsers are lenient on parse: a tolerated deviation becomes a warning with a stable code
+  rather than an exception. Read the warnings; do not ignore them. Since the 0.2.0 releases every
+  code carries its library's prefix (`HL7_`, `X12_`, `FHIR_`, `CCDA_`, `DICOM_`, `NCPDP_`,
+  `ASTM_`). Each parser's `strict` option and what it throws are in its skill.
+- Dates are not JavaScript `Date` objects, and no timezone is ever assumed. The parsers hand back
+  date parts; `@cosyte/dates` converts them (`toISO`, `toTemporal`, `toInstant`, which needs a
+  stated offset or zone). In 0.2.0 `@cosyte/hl7`, `x12`, `ncpdp` and `astm` deprecate their own
+  `toISO` and `toDate`; `ccda` and `dicom` still export `toObject`, `toISO` and `toDate`. When
+  importing two parsers in one file, alias the names or namespace-import.
 - Do not promise a byte-identical round trip (parse, then serialize) unless the package skill says
-  the package guarantees one. `@cosyte/x12`, for one, states that it does not.
+  the package gives one. The `ncpdp`, `astm`, `dicom` and `ccda` serializers write a parsed message
+  back as it was read by default; `@cosyte/x12` does so only with `byteExact`.
 
 ## PHI rules that apply to every package
 
 - Use synthetic data only in code, tests, fixtures, examples and prompts. `@cosyte/synth` exists
   for this. Never paste real patient data into a prompt, fixture, log or issue.
-- Log diagnostic codes and positions, not messages that may quote input. The parse errors of
-  `@cosyte/hl7`, `@cosyte/x12` and `@cosyte/dicom` carry an unredacted `snippet` of the input, and
-  `@cosyte/x12` builder refusals name the values you passed; each skill says what is safe to log.
+- Log diagnostic codes and positions, not messages that may quote input. Since 0.2.0 the parse
+  errors of `@cosyte/hl7`, `@cosyte/x12` and `@cosyte/dicom` carry no input (their deprecated
+  `snippet` is always empty), but `@cosyte/x12` builder refusals name the values you passed and a
+  batch entry's `raw` is the whole message; each skill says what is safe to log.
 - Do not describe these libraries, or what they output, as compliant with any regulation. The
   READMEs leave transport, storage, retention, access control and your own log lines to the
   application.
@@ -68,10 +72,12 @@ package skill has the specifics.
 ## Install
 
 ```bash
-npm install @cosyte/hl7
+npm install --save-exact @cosyte/hl7
 ```
 
-Swap in the package you need. `pnpm add` and `yarn add` work the same way.
+Swap in the package you need. `pnpm add` and `yarn add` work the same way. Pin the exact version:
+below 1.0 every release is a patch, and a patch can carry a breaking change, so read the changelog
+before you move it.
 
 ## Docs
 

@@ -18,7 +18,7 @@ PHI handling.
 | Not sure which package; any healthcare data standard task | all | `cosyte` |
 | HL7 v2 messages (pipe-delimited, start with MSH): ADT, ORU, ORM, SIU; PID, OBX, PV1 | `@cosyte/hl7` | `cosyte-hl7` |
 | HL7 v2 over TCP: MLLP client or server, ACKs, TLS | `@cosyte/mllp` | `cosyte-mllp` |
-| X12 EDI: 835 remittance, 837 claims, 270 and 271 eligibility, 276 and 277, 278, 820, 834, 999, TA1 | `@cosyte/x12` | `cosyte-x12` |
+| X12 EDI: 835 remittance, 837 claims, 270 and 271 eligibility, 276 and 277, 278, 820, 834, 999, 997, TA1 | `@cosyte/x12` | `cosyte-x12` |
 | FHIR R4 resources and bundles, JSON or XML, validation | `@cosyte/fhir` | `cosyte-fhir` |
 | C-CDA or CDA R2 XML documents such as a CCD | `@cosyte/ccda` | `cosyte-ccda` |
 | DICOM Part 10 files (`.dcm`), tags and metadata | `@cosyte/dicom` | `cosyte-dicom` |
@@ -35,8 +35,8 @@ Rules that hold for every package:
 
 - Use synthetic data only. Never put real patient data in code, tests, fixtures, prompts or logs;
   generate fixtures with `@cosyte/synth`.
-- Log diagnostic codes and positions, not message text or values. Some error snippets and builder
-  refusals carry input values; the package skill says which.
+- Log diagnostic codes and positions, not message text or values. Some error messages, builder
+  refusals and batch entries carry input values; the package skill says which.
 - Read the warnings a parser returns; they record every deviation it tolerated.
 - Do not rely on a path a skill lists as a known defect.
 - Documentation for every package: https://docs.cosyte.com/
@@ -53,6 +53,10 @@ Use Node.js 22 or later. There is nothing to install: the scripts use Node's sta
 - `docs-content/` holds the documentation pages, one per skill at `docs-content/<name>.md`, each
   listed under Reference in `docs-content/sidebars.json`. A new skill gets a page; a change to a
   skill's description, install line or minimal example changes its page too.
+- A release is a `vMAJOR.MINOR.PATCH` tag on `main`. `release.yml` runs the check, fills the
+  "Current numbers" sections (`node scripts/release-numbers.mjs --commit <sha>`, working tree
+  only), packs `docs-content/` (`scripts/pack-docs.sh`) and attaches `docs-content.tar.gz` to the
+  GitHub release for docs.cosyte.com. Never commit the filled sections.
 
 ## The gate
 

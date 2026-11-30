@@ -40,18 +40,21 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-mllp`. The 
 agent how to install the package:
 
 ```bash
-npm install @cosyte/mllp
+npm install --save-exact @cosyte/mllp
 # the README's form
-pnpm add @cosyte/mllp
+pnpm add --save-exact @cosyte/mllp
 
 # optional peer, needed only for the ack-from-hl7 subpath
-pnpm add @cosyte/hl7
+pnpm add --save-exact @cosyte/hl7
 ```
 
-`engines.node` is `>=22.0.0` (tested on 22, 24 and 26). Published dual ESM and CommonJS, each
-with its own type declarations. Zero runtime dependencies. Three code subpaths: `@cosyte/mllp`,
-`@cosyte/mllp/testing` and `@cosyte/mllp/ack-from-hl7`. The payload API is Buffer-first: messages
-are raw bytes and charset decoding is yours.
+The README says to pin the exact version and read the changelog before upgrading: every release
+is a patch, and a patch may carry a change you must act on. `engines.node` is `>=22.0.0` (tested
+on 22, 24 and 26). Published dual ESM and CommonJS, each with its own type declarations. Zero
+runtime dependencies. Four code subpaths: `@cosyte/mllp`, `@cosyte/mllp/testing`,
+`@cosyte/mllp/ack-from-hl7` and `@cosyte/mllp/arbitraries` (fast-check generators, which need
+`fast-check` installed). The `@cosyte/hl7` peer range is `^0.1.5 || ^0.2.0`. The payload API is
+Buffer-first: messages are raw bytes and charset decoding is yours.
 
 ## Example prompt
 

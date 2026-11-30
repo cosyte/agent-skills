@@ -12,8 +12,9 @@ The `cosyte-astm` skill teaches an agent to use [`@cosyte/astm`](https://docs.co
 
 ## What it does
 
-ASTM parser, serializer and builder for Node.js and TypeScript: lenient on parse, spec-clean on
-emit. It reads the delimiters each `H` header declares, decodes escapes before it splits a value,
+ASTM parser, serializer and builder for Node.js and TypeScript: lenient on parse, and the builder
+writes spec-clean records. It reads the delimiters each `H` header declares, decodes escapes before
+it splits a value,
 keeps the practice- and laboratory-assigned patient IDs distinct, and reports every tolerated
 deviation as a stable, value-free warning instead of returning a value the bytes do not carry.
 
@@ -26,7 +27,8 @@ deviation as a stable, value-free warning instead of returning a value the bytes
 - Decode framed bytes (`STX`, frame number, checksum, `ETX`/`ETB`) from a serial port or socket,
   tell framed from raw TCP traffic, or drive the `ENQ`/`ACK`/`NAK`/`EOT` receiver side yourself.
 - Map an analyzer's local test code to LOINC with a LIVD catalog you supply.
-- Emit canonical records or framed bytes; read an ASTM timestamp without inventing a timezone.
+- Build records or framed bytes, or write back what was read; read an ASTM timestamp without
+  inventing a timezone.
 
 Use another skill when: results arrive as HL7 v2 or over MLLP (cosyte-hl7, cosyte-mllp); you need
 code systems or UCUM (cosyte-terminology); you need synthetic ASTM fixtures (cosyte-synth); you
@@ -39,12 +41,14 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-astm`. The 
 agent how to install the package:
 
 ```bash
-pnpm add @cosyte/astm
+pnpm add --save-exact @cosyte/astm
 # or
-npm install @cosyte/astm
+npm install --save-exact @cosyte/astm
 ```
 
-Node.js `>=22.0.0`; nothing below it is supported. Dual ESM and CJS (`dist/index.mjs`,
+The README says a caret range does not protect you below 1.0, where every release is a patch and a
+breaking change ships as one: pin the exact version. Node.js `>=22.0.0`; nothing below it is
+supported. Dual ESM and CJS (`dist/index.mjs`,
 `dist/index.cjs`, each with its own declarations) from one entry point, `@cosyte/astm`. Zero
 runtime dependencies, and the package imports no Node built-in.
 

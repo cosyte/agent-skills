@@ -30,14 +30,16 @@ error reporting or put them in a ticket. Log the `code` and the position instead
 
 | Field | What it holds |
 | --- | --- |
-| `Hl7ParseError.snippet` | Up to 40 characters of the input, unredacted. `message` is bounded but not absolutely content-free. |
-| `X12ParseError.snippet` | An unredacted copy of the start of the input, on the four structural fatals. |
+| `raw` on an `@cosyte/hl7` batch or stream entry, and on a failed `readMessages` item | The whole message, verbatim. |
+| `Hl7ParseError.message` | Bounded, but not absolutely content-free: it can echo a short token of a shape the spec defines. Log `code` and `position`. |
 | An X12 `build*` refusal's `message` | The control number, count or code you passed in. Log `err.code`. |
-| `DicomParseError.snippet` | 16 raw source bytes, as hex. |
 | `--unsafe-show-values` on the `cosyte` command | A bounded input excerpt added to a `CLI_PARSE_FAILED` diagnostic. Leave it off on real data and in CI. |
 | A raw line kept on an ASTM deviation | The patient's own record. |
 | The `input` of a failed terminology lookup | The code you looked up. |
-| A `@cosyte/dates` diagnostic | One component of the date and its value. |
+
+Before the 0.2.0 releases, `Hl7ParseError.snippet`, `X12ParseError.snippet` and
+`DicomParseError.snippet` held raw input. In 0.2.0 each is deprecated and always empty, and the
+errors carry no input; code written for a 0.1 release should still not log `snippet`.
 
 The parsed models hold patient data as well. `JSON.stringify(msg)`, `toString()`, `toJSON()` and
 `prettyPrint()` on an HL7 message return real content, so none of them is a log line. Each skill's
@@ -54,7 +56,7 @@ try {
   parseHL7(raw);
 } catch (err) {
   if (err instanceof Hl7ParseError) {
-    // The code and the position are safe. err.snippet is raw input: not logged.
+    // The code and the position are safe; the message may echo a short token, so it is not logged.
     console.log(err.code, err.position.segmentIndex);
   } else {
     throw err;

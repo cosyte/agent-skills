@@ -27,6 +27,8 @@ as a stable warning code, exposes Pixel Data as raw bytes and never decodes pixe
 - Read a compressed object's Basic Offset Table and fragments as raw bytes; resolve GE, Siemens or
   Philips private tags with a vendor profile.
 - Apply the PS3.15 Annex E Basic Profile to the header (metadata only) and serialize the result.
+- Read only a file's header without loading its Pixel Data (`readDicomHeader`), or convert a Data
+  Set to the DICOM JSON Model and back (`toDicomJson`, `fromDicomJson`).
 
 Use another skill when:
 
@@ -44,11 +46,14 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-dicom`. The
 agent how to install the package:
 
 ```bash
-pnpm add @cosyte/dicom   # the README's recommendation; npm install @cosyte/dicom also works
+pnpm add --save-exact @cosyte/dicom   # the README's form; npm install --save-exact @cosyte/dicom also works
 ```
 
+- Pin the exact version: the README says every release below 1.0 is a patch, a breaking change
+  included, so a caret range does not protect you.
 - Node `>=22` (`engines.node` is `>=22.0.0`). Dual ESM and CJS with per-condition type declarations,
-  one entry point (`@cosyte/dicom`), zero runtime dependencies.
+  zero runtime dependencies. Two entry points: `@cosyte/dicom` and `@cosyte/dicom/arbitraries`
+  (fast-check generators, which need `fast-check` installed).
 
 ## Example prompt
 

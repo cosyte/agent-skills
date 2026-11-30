@@ -1,6 +1,6 @@
 # @cosyte/astm reference
 
-Fuller API detail for the cosyte-astm skill, version 0.1.7. Every name here is in the published
+Fuller API detail for the cosyte-astm skill, version 0.2.0. Every name here is in the published
 type declarations; behavior statements come from the package documentation (the README and the
 "The API, layer by layer" and "Coverage and compatibility" pages) and its JSDoc. Everything is
 imported from the single entry point `@cosyte/astm`. All record content below is synthetic.
@@ -16,9 +16,9 @@ imported from the single entry point `@cosyte/astm`. All record content below is
 | Transport | `detectFraming`, `ltpInitialState`, `ltpReduce`, `resolveProfileTransport`, `ASTM_ENQ`, `ASTM_ACK`, `ASTM_NAK`, `ASTM_EOT` |
 | Emit records | `buildAstmMessage`, `serializeAstmRecords`, `serializeAstmRecord`, `serializeField`, `encodeComponent` |
 | Terminology | `defineLivdCatalog`, `applyLivd`, `lookupLivdForRecord`, `LIVD_CATALOG_IDENTITY_UNDECLARED` |
-| Dates | `parseAstmDate`, `toObject`, `toISO`, `toDate`, `astmDateToLocalISO` |
+| Dates | `parseAstmDate`; convert with `@cosyte/dates`. Deprecated: `toObject`, `toISO`, `toDate`, `astmDateToLocalISO` |
 | Profiles | `defineAstmProfile`, `astmProfiles`, `getAstmProfile`, `listAstmProfiles`, `setDefaultAstmProfile`, `getDefaultAstmProfile`, `applyAstmProfile`, `applyAstmProfileToWarnings`, `isSafetyCriticalCode`, `SAFETY_CRITICAL_CODES`, `TOLERABLE_CODES` |
-| Errors | `AstmParseError`, `AstmStrictError`, `AstmFrameStrictError`, `AstmAmbiguousStreamError`, `AstmSerializeError`, `AstmFrameEncodeError`, `AstmProfileDefinitionError` |
+| Errors | `AstmParseError`, `AstmAmbiguousStreamError`, `AstmSerializeError`, `AstmFrameEncodeError`, `AstmProfileDefinitionError` |
 
 ## Several messages in one stream
 
@@ -144,20 +144,21 @@ on `representativeUnit`.
 ## Dates
 
 ```ts
-import { parseAstmDate, toObject, toISO, toDate } from "@cosyte/astm";
+import { toISO, validateParts } from "@cosyte/dates";
+import { parseAstmDate } from "@cosyte/astm";
 
 const collected = parseAstmDate("20240315"); // day precision, no time, no zone
 
 // A date that belongs to a person is not logged. Compare it with the synthetic value instead.
-console.log(toObject(collected)?.day === 15); // true: { year: 2024, month: 3, day: 15 }
-console.log(toISO(collected) === "2024-03-15"); // true, never a trailing Z
-console.log(toDate(collected) === undefined); // true: the zone is unstated
-console.log(toDate(collected, { assumeOffsetMinutes: -300 })?.toISOString() === "2024-03-15T05:00:00.000Z"); // true
-console.log(toISO(parseAstmDate("19881301")) === undefined); // true: month 13 is refused, not rolled over
+console.log(collected?.day === 15); // true: { year: 2024, month: 3, day: 15 }
+console.log(collected !== undefined && toISO(collected) === "2024-03-15"); // true, never a trailing Z
+const impossible = parseAstmDate("19881301");
+console.log(impossible === undefined || !validateParts(impossible).valid); // true: month 13 is refused, not rolled over
 ```
 
-`assumeOffsetMinutes` is signed minutes east of UTC; an explicit `0` means "read it as UTC". A
-`NaN` or out-of-range offset gives `undefined`, never an `Invalid Date`.
+`@cosyte/dates` takes an `AstmDate` as it is. `toISO` throws a coded `DatePartsError` for a date
+that is not on the calendar, so check with `validateParts` first, and `toInstant` throws
+`MissingZoneError` unless the value or your `offsetMinutes` states an offset.
 
 ## Emit
 
@@ -175,7 +176,9 @@ const raw = buildAstmMessage({
 console.log(results(parseAstmRecords(raw))[0]?.value === "28.6"); // true
 ```
 
-Emit writes the canonical `H|\^&` set and re-escapes embedded delimiters. It refuses, with a typed
+The builder, and a serializer given `{ normalize: true }`, write the canonical `H|\^&` set and
+re-escape embedded delimiters; without `normalize`, a serializer writes a parsed message back in the
+set it was read with. Emit refuses, with a typed
 error rather than lossy bytes: a value holding `CR` or `LF` (`ASTM_EMIT_UNENCODABLE_VALUE`), a
 delimiter set that cannot be read back (`ASTM_EMIT_INVALID_DELIMITERS`), a record whose own type
 letter the set would escape away (`ASTM_EMIT_TYPE_LETTER_COLLISION`, which can fire when transcoding
@@ -198,11 +201,13 @@ out of the process default.
 
 ## Code tables
 
-Fatal (`FATAL_CODES`, `AstmParseError`): `EMPTY_INPUT`, `ASTM_RECORD_NO_HEADER`,
-`ASTM_RECORD_UNDECLARED_DELIMITERS`. Under `{ strict: true }` every tolerated deviation becomes an
-`AstmStrictError` (record layer) or `AstmFrameStrictError` (frame layer) carrying the warnings.
+Fatal (`ASTM_FATAL_CODES`, `AstmParseError`): `ASTM_EMPTY_INPUT`, `ASTM_RECORD_NO_HEADER`,
+`ASTM_RECORD_UNDECLARED_DELIMITERS`. Under `{ strict: true }` the first tolerated deviation, in the
+record layer or the frame layer, throws `AstmParseError` whose `code` and `position` are that
+warning's; narrow the position with `"recordIndex" in err.position`. The error carries no list of
+warnings: parse without `strict` to read them all.
 
-Record warnings (`WARNING_CODES`). Codes marked "no" may not be tolerated by any profile, per the
+Record warnings (`ASTM_WARNING_CODES`). Codes marked "no" may not be tolerated by any profile, per the
 documentation pages "The API, layer by layer" and "Coverage and compatibility":
 
 | Code | Profile may tolerate |

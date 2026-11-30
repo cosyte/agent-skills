@@ -1,19 +1,21 @@
 ---
 name: cosyte-ncpdp
-description: "Parse, build and serialize NCPDP pharmacy messages in TypeScript with @cosyte/ncpdp: Telecommunication Standard vD.0 claims (B1, B2, B3 requests and their responses, framed with FS, GS and RS control characters) and SCRIPT XML ePrescribing (NewRx, RxRenewal, RxChange, CancelRx, Status, Error, Verify). Use when a developer asks to parse a pharmacy claim, decode a Telecom D.0 transmission, check whether a claim was paid or rejected, read reject codes, pricing or DUR alerts, parse a NewRx or SCRIPT response, read an NDC or SIG text, or emit a spec-clean claim or prescription. Money and quantities stay strings with implied decimals, never floats. For X12 837 or 835 medical claims use cosyte-x12, for HL7 v2 use cosyte-hl7, and for synthetic NCPDP test fixtures use cosyte-synth."
+description: "Parse, build and serialize NCPDP pharmacy messages in TypeScript with @cosyte/ncpdp: Telecommunication Standard vD.0 claims (B1, B2, B3 requests and their responses, framed with FS, GS and RS control characters) and SCRIPT XML ePrescribing (NewRx, RxRenewal, RxChange, CancelRx, Status, Error, Verify). Use when a developer asks to parse a pharmacy claim, decode a Telecom D.0 transmission, check whether a claim was paid or rejected, read reject codes, pricing or DUR alerts, parse a NewRx or SCRIPT response, read an NDC or SIG text, or build a claim or prescription. Money and quantities stay strings with implied decimals, never floats. For X12 837 or 835 medical claims use cosyte-x12, for HL7 v2 use cosyte-hl7, and for synthetic NCPDP test fixtures use cosyte-synth."
 license: MIT
 metadata:
   package: "@cosyte/ncpdp"
-  version: "0.1.7"
+  version: "0.2.0"
   docs: "https://docs.cosyte.com/ncpdp/intro"
 ---
 
 # @cosyte/ncpdp
 
 NCPDP parser, serializer and builder for Node.js and TypeScript: SCRIPT ePrescribing (XML) and
-Telecommunication Standard pharmacy claims (control-character framed), lenient on parse and
-spec-clean on emit. A vendor quirk becomes a positioned warning with a stable code, and money and
-quantities are handled string-wise so floating point never touches a value.
+Telecommunication Standard pharmacy claims (control-character framed), lenient on parse. The
+builders write spec-clean messages; serializing a parsed message gives back the text it was read
+from unless you ask for the canonical form. A vendor quirk becomes a positioned warning with a
+stable code, and money and quantities are handled string-wise so floating point never touches a
+value.
 
 ## When to use it
 
@@ -32,24 +34,26 @@ are unsure which package fits (cosyte).
 ## Install
 
 ```bash
-pnpm add @cosyte/ncpdp
+pnpm add --save-exact @cosyte/ncpdp
 # or
-npm install @cosyte/ncpdp
+npm install --save-exact @cosyte/ncpdp
 ```
 
-Node 22 or newer. ESM with a CommonJS build beside it, both through the `exports` map. No runtime
-dependencies: since 0.1.7 the SCRIPT side reads XML with its own reader, which refuses any DOCTYPE.
-Entry points: `@cosyte/ncpdp/telecom`, `/script`, `/common`, `/profiles` and the root; since 0.1.6
-the root re-exports every Telecom export. Each entry point is its own bundle, so a default profile
-set through `@cosyte/ncpdp/profiles` does not reach a parser imported from another subpath: set and
-parse through the same entry point.
+The README says to pin the exact version and read each changelog entry before raising it: below
+1.0 a breaking change can ship in any release. Node 22 or newer. ESM with a CommonJS build beside
+it, both through the `exports` map. No runtime dependencies: the SCRIPT side reads XML with its own
+reader, which refuses any DOCTYPE. Entry points: `@cosyte/ncpdp/telecom`, `/script`, `/common`,
+`/profiles`, `/arbitraries` (fast-check generators, which need `fast-check` installed) and the
+root, which re-exports every Telecom export. Each entry point is its own bundle, so a default
+profile set through `@cosyte/ncpdp/profiles` does not reach a parser imported from another
+subpath: set and parse through the same entry point.
 
 ## Minimal example
 
 ```ts
 import { buildTelecomRequest, serializeTelecom, parseTelecom, claim } from "@cosyte/ncpdp/telecom";
 
-// Emit a spec-clean Telecom B1 billing claim. Every value below is synthetic.
+// Build a Telecom B1 billing claim. Every value below is synthetic.
 const wire = serializeTelecom(
   buildTelecomRequest({
     header: { transactionCode: "B1", binNumber: "999999", dateOfService: "20260115" },
@@ -92,9 +96,10 @@ cardholder id and Rx number present true true
 
 ## Key API
 
-- `parseTelecom(raw, opts?)`: string or `Buffer` to a frozen `TelecomTransaction` (`kind`,
-  `header`, `transmissionSegments`, `transactions`, `segments`, `transactionCount`,
-  `decodedTransactionCount`, `warnings`).
+- `parseTelecom(raw, opts?)`: a string or any `Uint8Array` (a `Buffer` included) to a frozen
+  `TelecomTransaction` (`kind`, `header`, `transmissionSegments`, `transactions`, `segments`,
+  `transactionCount`, `decodedTransactionCount`, `warnings`). `strict: true` throws the first
+  warning as `NcpdpTelecomParseError` with that warning's code; `parseScript` takes it too.
 - `claim(t, index?)`: request view of one transaction (cardholder, DOB, Rx number, product, quantity).
 - `adjudication(t, index?)`: response view (`status.disposition`, `pricing`, every `dur` alert).
 - `compound`, `cobOtherPayments`, `responseCob`, `requestDur`, `priorAuthorization`: `(t, index?)`.
@@ -102,14 +107,20 @@ cardholder id and Rx number present true true
   `buildTelecomRequest`, `serializeTelecom`: Telecom emit; refusals throw `NcpdpTelecomBuildError`.
 - `parseScript`, `newRx`, `status`, `error`, `verify`, `rxRenewalResponse`, `rxChangeResponse`,
   `cancelRxResponse`, `approvalOf` (script): SCRIPT read; `buildNewRx`, `serializeScript`: emit.
+- `serializeTelecom(t, options?)` and `serializeScript(msg, options?)` give back a parsed model's
+  original text since 0.2.0; pass `{ normalize: true }` for the canonical form. A copied, rebuilt
+  or built model carries no original text and is written in canonical form.
 - `NcpdpTelecomParseError`, `NcpdpScriptParseError`: fatal errors; `TELECOM_WARNING_CODES`,
-  `SCRIPT_WARNING_CODES`: stable codes to branch on.
-- `dateValue`, `toObject`, `toISO`, `toDate`, `ndcValue`, `decimalValue` (common);
-  `defineProfile`, `partitionWarnings`, `profiles.surescripts`, `profiles.pbm` (profiles).
+  `SCRIPT_WARNING_CODES`: stable codes to branch on. Every registry key equals its code since
+  0.2.0 (`SCRIPT_FATAL_CODES.NCPDP_SCRIPT_NOT_XML`); the short keys are deprecated.
+- `dateValue`, `ndcValue`, `decimalValue` (common); `defineNcpdpProfile`, `partitionWarnings`,
+  `profiles.surescripts`, `profiles.pbm` (profiles). Convert a `dateValue` with `toISO` or
+  `toTemporal` from `@cosyte/dates`. The ncpdp `toObject`, `toISO`, `toDate` and `defineProfile`
+  are deprecated in 0.2.0 and removed in the next minor release.
 
 ## Limits and known defects
 
-We have no known defects on our list for 0.1.7. Since 0.1.6 the segments ahead of the first group
+We have no known defects on our list for 0.2.0. The segments ahead of the first group
 separator in a Telecom request or response, such as Patient and Insurance, are transmission-level:
 they are on `transmissionSegments`, never in `transactions`, and every view addressed by a
 transaction index reads them with that transaction's own segments (its own segment wins over a
@@ -119,16 +130,21 @@ in front of it and a later one with it has that first group read as transmission
 
 Stated limits from the README:
 
-- Emit is canonical form, not byte identity, and one transaction per transmission
-  (`NCPDP_TELECOM_BUILD_MULTI_TRANSACTION_EMIT`). Serializing an unmodeled SCRIPT transaction
-  throws: test `body.kind` first and relay the original bytes.
+- A parsed message serializes back as it was read. The canonical form (`{ normalize: true }`, a
+  built or copied model) is not byte identity, holds one transaction per transmission
+  (`NCPDP_TELECOM_BUILD_MULTI_TRANSACTION_EMIT`), and refuses an unmodeled SCRIPT transaction
+  (`NCPDP_SCRIPT_BUILD_UNSUPPORTED_TRANSACTION`).
+- The two empty-input codes are `NCPDP_TELECOM_EMPTY_INPUT` and `NCPDP_SCRIPT_EMPTY_INPUT` since
+  0.2.0; before, both were `EMPTY_INPUT`.
 - A reject always wins: any reject makes the disposition `"rejected"` even if the status says paid;
   an unrecognized status reads `"unknown"`. Most reject, DUR and reason labels do not ship
   (`known: false`): do not invent meanings. Prior authorization is presence, never validity.
 - The structured SIG (`medication.sig`) is lossy and still changing; `sigText` is authoritative.
 - Only `CCYYMMDD` (401-D1, 304-C4) is decoded; other date fields stay verbatim and `dateValue`
-  returns `undefined`: do not guess their format. `toDate` needs `assumeOffsetMinutes`. An F6
-  version stamp is recognized but not decoded (`NCPDP_TELECOM_VF6_NOT_DECODED`).
+  returns `undefined`: do not guess their format. `@cosyte/dates` refuses an instant without a
+  stated offset, and accepts years 1000 to 9999 only, so check `dateValue(...)` for `undefined`
+  before you convert. An F6 version stamp is recognized but not decoded
+  (`NCPDP_TELECOM_VF6_NOT_DECODED`).
 - Out of scope: Electronic Prescribing of Controlled Substances, streaming, SIG generation. No
   third party has tested it. Full list: [KNOWN-LIMITATIONS.md](https://github.com/cosyte/ncpdp/blob/main/KNOWN-LIMITATIONS.md)
 

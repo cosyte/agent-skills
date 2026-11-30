@@ -239,7 +239,8 @@ node scripts/check.mjs
 
 The package documentation lives at [docs.cosyte.com](https://docs.cosyte.com/). The documentation
 for these skills, with one page per skill giving what it does, when an agent should use it, how to
-install it and an example prompt, is in [docs-content](docs-content/intro.md). Each skill links
+install it and an example prompt, is in [docs-content](docs-content/intro.md); each release of this
+repository carries it as `docs-content.tar.gz`, which docs.cosyte.com mounts. Each skill links
 the pages for its package; [SOURCES.md](SOURCES.md) lists the documents behind every format and
 install claim in this repository.
 

@@ -13,9 +13,11 @@ The `cosyte-ncpdp` skill teaches an agent to use [`@cosyte/ncpdp`](https://docs.
 ## What it does
 
 NCPDP parser, serializer and builder for Node.js and TypeScript: SCRIPT ePrescribing (XML) and
-Telecommunication Standard pharmacy claims (control-character framed), lenient on parse and
-spec-clean on emit. A vendor quirk becomes a positioned warning with a stable code, and money and
-quantities are handled string-wise so floating point never touches a value.
+Telecommunication Standard pharmacy claims (control-character framed), lenient on parse. The
+builders write spec-clean messages; serializing a parsed message gives back the text it was read
+from unless you ask for the canonical form. A vendor quirk becomes a positioned warning with a
+stable code, and money and quantities are handled string-wise so floating point never touches a
+value.
 
 ## When an agent should use it
 
@@ -38,17 +40,19 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-ncpdp`. The
 agent how to install the package:
 
 ```bash
-pnpm add @cosyte/ncpdp
+pnpm add --save-exact @cosyte/ncpdp
 # or
-npm install @cosyte/ncpdp
+npm install --save-exact @cosyte/ncpdp
 ```
 
-Node 22 or newer. ESM with a CommonJS build beside it, both through the `exports` map. No runtime
-dependencies: since 0.1.7 the SCRIPT side reads XML with its own reader, which refuses any DOCTYPE.
-Entry points: `@cosyte/ncpdp/telecom`, `/script`, `/common`, `/profiles` and the root; since 0.1.6
-the root re-exports every Telecom export. Each entry point is its own bundle, so a default profile
-set through `@cosyte/ncpdp/profiles` does not reach a parser imported from another subpath: set and
-parse through the same entry point.
+The README says to pin the exact version and read each changelog entry before raising it: below
+1.0 a breaking change can ship in any release. Node 22 or newer. ESM with a CommonJS build beside
+it, both through the `exports` map. No runtime dependencies: the SCRIPT side reads XML with its own
+reader, which refuses any DOCTYPE. Entry points: `@cosyte/ncpdp/telecom`, `/script`, `/common`,
+`/profiles`, `/arbitraries` (fast-check generators, which need `fast-check` installed) and the
+root, which re-exports every Telecom export. Each entry point is its own bundle, so a default
+profile set through `@cosyte/ncpdp/profiles` does not reach a parser imported from another
+subpath: set and parse through the same entry point.
 
 ## Example prompt
 
@@ -68,7 +72,7 @@ but the package, the API and the rules come from the skill.
 ```ts no-run copied from the skill, and this repository has no sample runner yet
 import { buildTelecomRequest, serializeTelecom, parseTelecom, claim } from "@cosyte/ncpdp/telecom";
 
-// Emit a spec-clean Telecom B1 billing claim. Every value below is synthetic.
+// Build a Telecom B1 billing claim. Every value below is synthetic.
 const wire = serializeTelecom(
   buildTelecomRequest({
     header: { transactionCode: "B1", binNumber: "999999", dateOfService: "20260115" },

@@ -4,7 +4,7 @@ description: "Read, validate and write FHIR R4 resources in TypeScript with @cos
 license: MIT
 metadata:
   package: "@cosyte/fhir"
-  version: "0.1.11"
+  version: "0.2.0"
   docs: "https://docs.cosyte.com/fhir/intro"
 ---
 
@@ -38,9 +38,10 @@ Use another skill when:
 pnpm add @cosyte/fhir
 ```
 
-`npm install @cosyte/fhir` and `yarn add @cosyte/fhir` also work. Node `>=22.0.0`. Dual ESM and
-CommonJS builds with type declarations for both. Zero runtime dependencies, no Node built-in imported.
-Everything ships from one entry point; there are no subpath imports.
+`npm install @cosyte/fhir` and `yarn add @cosyte/fhir` also work. 0.2.0 changed code strings and
+the shape a reader returns, so read the changelog before you move the version. Node `>=22.0.0`. Dual ESM and CommonJS builds with type declarations
+for both. Zero runtime dependencies, no Node built-in imported. Two entry points: `@cosyte/fhir` and
+`@cosyte/fhir/arbitraries` (fast-check generators, which need `fast-check` installed).
 
 ## Minimal example
 
@@ -65,8 +66,8 @@ const document = `{
   }
 }`;
 
-const { resource, issues } = parseResource(document);
-console.log(issues.map((issue) => issue.code)); // the 120.0 was kept exactly, and says so
+const resource = parseResource(document);
+console.log(resource.warnings.map((warning) => warning.code)); // the 120.0 was kept exactly, and says so
 
 // Refuse rather than summarize something that cannot be summarized honestly.
 try {
@@ -93,11 +94,10 @@ const result = validateResource(resource);
 console.log(result.valid, result.issues.filter((issue) => issue.severity === "error").length);
 ```
 
-Expected output. Most lines are values the README asserts; the rest follow from the type
-declarations. We have not run this exact snippet.
+Expected output, from running this snippet against the published package:
 
 ```text
-[ 'DECIMAL_PRECISION_AT_RISK' ]
+[ 'FHIR_DECIMAL_PRECISION_AT_RISK' ]
 true mm[Hg]
 [ 'complex' ]
 true 0
@@ -105,41 +105,61 @@ true 0
 
 ## Key API
 
-- `parseResource` / `serializeResource` (JSON), `parseResourceXml` / `serializeResourceXml` (XML);
-  readers return `{ resource, issues }`. `nodesEquivalent` compares JSON-read and XML-read models.
-- `FhirDecimal`, `FhirInteger64`, `decimal()`, `integer64()`: exact-text numbers.
+- `parseResource` / `serializeResource` (JSON), `parseResourceXml` / `serializeResourceXml` (XML).
+  Since 0.2.0 a reader returns the resource itself (`FhirResource`), deep-frozen, with what it
+  tolerated on `resource.warnings` (`{ code, message, position: { expression } }`).
+  `nodesEquivalent` compares JSON-read and XML-read models.
+- `FhirDecimal`, `FhirInteger64`, `decimal()`, `integer64()`: exact-text numbers. A value factory
+  refuses bad input with `FhirValueError` (`FHIR_VALUE_ERROR_CODES`).
 - `validateResource(resource, options?)`: `{ valid, issues, toOperationOutcome() }`, with `profiles`
-  from `loadStructureDefinition` or `defineProfile` and an optional `terminology` service.
+  from `loadStructureDefinition` or `defineFhirProfile` and an optional `terminology` service
+  (`FhirTerminologyService`, the shapes of `@cosyte/terminology`).
 - `readSafety(resource)` (status, `negations`, `safeToSummarize`) and `assertSafeToSummarize`
   (throws `FhirSafetyError` with `locations` only).
 - `readObservationValue`, `readQuantity`, `readMedicationDoses`; `readBundle`, `buildBundleIndex`,
   `resolveReference`; `streamNdjson`, `parseNdjsonLine`.
-- Model helpers `getProperty`, `getAllProperties`, `isList`, `resolvePath`; errors `FhirCodecError`,
-  `FhirXmlError`, `FhirSerializeError`, `InvalidProfileError`.
+- Model helpers `getProperty`, `getAllProperties`, `isList`, `resolvePath`; build a changed tree with
+  `complex`, `list` and `primitive`. Errors `FhirCodecError`, `FhirXmlError`, `FhirSerializeError`,
+  `FhirValueError`, `FhirInvalidProfileError`, `FhirPathError`.
+- Every code starts `FHIR_` since 0.2.0, in `FHIR_WARNING_CODES`, `FHIR_FATAL_CODES`,
+  `FHIR_VALIDATION_CODES`, `FHIR_SERIALIZE_ERROR_CODES` and `FHIR_NDJSON_ERROR_CODES`.
+- Deprecated in 0.2.0 and removed in the next minor release: `resource` and `issues` on a parse
+  result, `ReadResult`, `NdjsonRecord.issues`, `ISSUE_CODES`, `FATAL_CODES`, `XML_FATAL_CODES`,
+  `VALIDATION_CODES`, `SERIALIZE_ERROR_CODES`, `NDJSON_ERROR_CODES`, `TerminologyService`,
+  `defineProfile`, `InvalidProfileError`, `UnsupportedFhirPathError`, `ParseOptions`,
+  `ParseLimits`, and every `*_SYSTEM` constant (now `*_URI`, such as `LOINC_URI`).
 
 ## Limits and known defects
 
 - **`resolvePath` does not flatten a repeating last segment.** It flattens repeating elements it
   walks through, but when the final segment repeats it returns the list node itself
-  (`kind: "list"`, members on `.items`). This holds in 0.1.11, and its JSDoc says so. On a
+  (`kind: "list"`, members on `.items`). This holds in 0.2.0, and its JSDoc says so. On a
   Patient with two names, `name` and `name.given` return list nodes while `name.family` returns two
   values. Flatten with `isList` as in the example. `pathExists` is unaffected.
 - FHIR R4 (`4.0.1`) only. R5 and DSTU2 can be read but are not validated against their own
-  definitions. No typed per-resource models; R4's own constraints run on eight modeled types.
+  definitions; an R4B document reads and validates as R4. No typed per-resource models.
 - No bundled terminology or US Core content: pass your own `profiles` and `terminology` service.
-- `type` and `profile` slicing discriminators are not checked (`PROFILE_SLICE_UNCHECKED`), and the
-  slices' own constraints are then not checked either; a slice whose sliced element declares no
-  `slicing` is reported `PROFILE_SLICE_NO_SLICING` (since 0.1.8) and not checked. FHIRPath outside
-  the supported subset is `INVARIANT_UNCHECKED`. Never report any of these as a pass. `valid` ignores
-  warnings, so read `issues` too.
+- A slicing discriminator the validator cannot decide is reported `FHIR_PROFILE_SLICE_UNCHECKED`
+  and its slices' own constraints are not checked; a slice whose sliced element declares no
+  `slicing` is `FHIR_PROFILE_SLICE_NO_SLICING`; a profile constraint it does not check is
+  `FHIR_PROFILE_CONSTRAINT_UNCHECKED`. FHIRPath outside the supported subset is
+  `FHIR_INVARIANT_UNCHECKED`. Never report any of these as a pass. `valid` ignores warnings, so
+  read `issues` too.
+- Do not change a parsed model in place: it is deep-frozen since 0.2.0, so an assignment throws in
+  strict-mode code. Build a new tree with `complex`, `list` and `primitive`.
+- A warning carries no severity since 0.2.0, and `FHIR_DECIMAL_PRECISION_AT_RISK` is returned in
+  strict mode too: it reports a number kept exactly.
 - A parsed resource can keep the parsed text in memory while it lives: strings of 13 or more
   characters are slices of the input. Copy what you keep, for example with `structuredClone`, or let
   the parsed result go.
 - No spec-clean JSON from a model read out of XML, no unit conversion, and a transaction Bundle is
   read, never executed.
 - `readSafety` fields such as `status` and `retracted` describe the root resource only; branch on
-  `negations`, which covers `contained` resources and Bundle entries.
-- Upgrading from 0.0.10 changes verdicts: R4 constraints now run with no profile supplied.
+  `negations`, which covers `contained` resources and Bundle entries. A resource of a type the
+  safety readout does not model is never reported safe to summarize.
+- Upgrading from 0.1 changes code strings and the parse result shape: the 0.2.0 entry of the
+  [changelog](https://github.com/cosyte/fhir/blob/main/CHANGELOG.md) lists each change with the
+  search that finds it in your code.
 
 ## PHI handling
 
@@ -149,6 +169,7 @@ The README says to treat every document you hand this library as PHI.
 - Diagnostics carry no values: an issue is a code and a FHIRPath location, though a location can
   repeat an element name from the document. `FhirXmlError` and `FhirCodecError` carry a code and an
   offset or location, never input text; NDJSON failures report the line number, never its content.
+  `FhirValueError` no longer quotes the number text.
 - You own transport, storage, retention, access control, audit logging and every log line your code
   writes. Log issue codes and locations, never the resource or its values.
 - Use synthetic resources in tests and examples. Never paste real patient data into prompts,

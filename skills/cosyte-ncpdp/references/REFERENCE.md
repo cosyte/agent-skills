@@ -1,6 +1,6 @@
 # @cosyte/ncpdp reference
 
-Fuller API detail for the cosyte-ncpdp skill, version 0.1.7. Every name here is in the published
+Fuller API detail for the cosyte-ncpdp skill, version 0.2.0. Every name here is in the published
 type declarations; behavior statements come from the package README and its JSDoc.
 
 ## Read a SCRIPT NewRx
@@ -87,13 +87,13 @@ The returned lines hold PHI-adjacent claim data (amounts, codes); do not send th
 
 | Task | Names (all from `@cosyte/ncpdp/telecom`) |
 | ---- | ---------------------------------------- |
-| Parse | `parseTelecom`, `TelecomParseOptions` (`encoding`, default `latin1` for a `Buffer`; `profile`) |
+| Parse | `parseTelecom`, `TelecomParseOptions` (`encoding`, default `latin1` for bytes; `profile`; `strict`) |
 | Request views | `claim`, `claimView`, `compound`, `cobOtherPayments`, `requestDur`, `priorAuthorization` |
 | Response views | `adjudication`, `responseStatus`, `responsePricing`, `responseDur`, `responseCob` |
 | Raw access | `findSegment`, `fieldValue`, `fieldValues`, `SEGMENT_NAMES`, `FIELD_NAMES`, `SEGMENT_ABSENCES` |
 | Tokenize | `tokenizeTransmission` (the transmission-level segments and the transactions), `tokenizeTransactions` (the transactions only), `tokenizeBody` (the same list as `segments`: the shared segments, then the first transaction's own) |
 | Values | `telecomQuantity`, `impliedThreeDecimal`, `telecomMoney` |
-| Emit | `buildTelecomRequest`, `serializeTelecom` |
+| Emit | `buildTelecomRequest`, `serializeTelecom` (`TelecomSerializeOptions`: `normalize`) |
 | Lookup tables | `RESPONSE_STATUS_MEANINGS`, `DUR_REASON_MEANINGS` |
 | Framing constants | `FIELD_SEPARATOR` (FS, 0x1C), `GROUP_SEPARATOR` (GS, 0x1D), `SEGMENT_SEPARATOR` (RS, 0x1E), `D0_HEADER_LENGTH` (56) |
 
@@ -112,7 +112,7 @@ segment wins over a shared one with the same Segment Identification.
 | Lifecycle requests | `rxRenewalRequest`, `rxChangeRequest`, `cancelRx` |
 | Lifecycle responses | `rxRenewalResponse`, `rxChangeResponse`, `cancelRxResponse`, `approvalOf` |
 | Versions | `KNOWN_SCRIPT_VERSIONS`, `classifyVersion` |
-| Emit | `buildNewRx`, `buildScriptResponse`, `serializeScript` |
+| Emit | `buildNewRx`, `buildScriptResponse`, `serializeScript` (`SerializeScriptOptions`: `normalize`) |
 | Errors | `NcpdpScriptParseError`, `NcpdpScriptBuildError` (from `@cosyte/ncpdp/common` or the root) |
 
 - `approvalOf(outcome)` is fail-safe: only an outright approval (`approved`,
@@ -125,20 +125,22 @@ segment wins over a shared one with the same Segment Identification.
 ## Dates
 
 ```ts
-import { dateValue, toObject, toISO, toDate } from "@cosyte/ncpdp";
+import { toISO, toInstant } from "@cosyte/dates";
+import { dateValue } from "@cosyte/ncpdp";
 
 const dos = dateValue("20260629"); // a synthetic Date of Service
 
 // A date of service belongs to a person, so it is not logged. Compare it with the synthetic value.
-console.log(toObject(dos)?.month === 6); // true: { year: 2026, month: 6, day: 29 }, month is 1 to 12
-console.log(toISO(dos) === "2026-06-29"); // true
-console.log(toDate(dos) === undefined); // true: no zone stated, none assumed
-console.log(toDate(dos, { assumeOffsetMinutes: -300 })?.toISOString() === "2026-06-29T05:00:00.000Z"); // true
+console.log(dos?.month === 6); // true: { year: 2026, month: 6, day: 29 }, month is 1 to 12
+console.log(dos !== undefined && toISO(dos) === "2026-06-29"); // true
+// An instant needs a time of day and an offset, both stated by you: none is assumed.
+const instant = dos === undefined ? undefined : toInstant({ ...dos, hour: 0, minute: 0 }, { offsetMinutes: -300 });
+console.log(instant?.toString() === "2026-06-29T05:00:00Z"); // true
 console.log(dateValue("20240230") === undefined); // true: no such day, never rolled over
 ```
 
-The names `dateValue`, `toObject`, `toISO` and `toDate` are the same in every Cosyte parser; alias
-them (`import { toISO as ncpdpToISO }`) or namespace-import when two parsers share a file.
+Pass a `dateValue` result to `@cosyte/dates` as it is. The ncpdp `toObject`, `toISO` and `toDate`
+still work in 0.2.0, deprecated, and are removed in the next minor release.
 
 ## Profiles
 
@@ -147,7 +149,8 @@ Profiles are descriptive. Attach one with `parseTelecom(raw, { profile })` or
 `partitionWarnings(warnings, profile)` to split warnings into `expected` and `unexpected`.
 `setDefaultProfile` and `getDefaultProfile` manage a process-scoped default; pass
 `profile: null` to opt one call out of it. Built-ins: `profiles.surescripts` (SCRIPT) and
-`profiles.pbm` (Telecom). `defineProfile` builds your own; it throws `NcpdpProfileError` on a bad spec.
+`profiles.pbm` (Telecom). `defineNcpdpProfile` builds your own (`defineProfile` is its deprecated
+alias); it throws `NcpdpProfileError` with the code `NCPDP_PROFILE_INVALID` on a bad spec.
 
 ## Code tables
 
@@ -155,7 +158,8 @@ Fatal (thrown, typed error with `code` and `position`):
 
 | Code | Thrown by |
 | ---- | --------- |
-| `EMPTY_INPUT` | `parseTelecom`, `parseScript` |
+| `NCPDP_TELECOM_EMPTY_INPUT` | `parseTelecom` (before 0.2.0, `EMPTY_INPUT`) |
+| `NCPDP_SCRIPT_EMPTY_INPUT` | `parseScript` (before 0.2.0, `EMPTY_INPUT`) |
 | `NCPDP_TELECOM_NO_HEADER` | `parseTelecom`: input shorter than the fixed header |
 | `NCPDP_TELECOM_INVALID_FRAMING` | `parseTelecom`: body content with none of the framing characters; a separator is never guessed |
 | `NCPDP_TELECOM_UNSUPPORTED_VERSION` | `parseTelecom`: version stamp neither D.0 nor a recognized future stamp |
@@ -172,8 +176,8 @@ Build (thrown by the builders and serializers):
 | `NCPDP_TELECOM_BUILD_INVALID_FIELD_ID` | field id not two characters |
 | `NCPDP_TELECOM_BUILD_EMBEDDED_CONTROL_CHARACTER` | a value contains FS, GS or RS |
 | `NCPDP_TELECOM_BUILD_FIELD_TOO_LONG` | an over-long fixed-header field |
-| `NCPDP_TELECOM_BUILD_MULTI_TRANSACTION_EMIT` | `serializeTelecom` given more than one decoded transaction |
-| `NCPDP_SCRIPT_BUILD_MISSING_RESPONSE_CODE`, `NCPDP_SCRIPT_BUILD_MISSING_MEDICATION`, `NCPDP_SCRIPT_BUILD_INVALID_CHARACTER`, `NCPDP_SCRIPT_BUILD_UNSUPPORTED_TRANSACTION` | SCRIPT emit refusals |
+| `NCPDP_TELECOM_BUILD_MULTI_TRANSACTION_EMIT` | the canonical form of a model with more than one decoded transaction (a parsed model is written back as read) |
+| `NCPDP_SCRIPT_BUILD_MISSING_RESPONSE_CODE`, `NCPDP_SCRIPT_BUILD_MISSING_MEDICATION`, `NCPDP_SCRIPT_BUILD_INVALID_CHARACTER`, `NCPDP_SCRIPT_BUILD_UNSUPPORTED_TRANSACTION` | SCRIPT emit refusals, in the canonical form |
 
 Telecom warnings (`TELECOM_WARNING_CODES`, never thrown in the lenient parse):
 
@@ -195,4 +199,6 @@ SCRIPT warnings (`SCRIPT_WARNING_CODES`): `NCPDP_SCRIPT_VERSION_ABSENT`,
 `NCPDP_SCRIPT_LIFECYCLE_OUTCOME_UNRECOGNIZED`, `NCPDP_SCRIPT_SIG_STRUCTURED_LOSSY`,
 `NCPDP_SCRIPT_SIG_AMBIGUOUS_DOSE`.
 
-Renaming a warning code is a breaking change, so branch on `w.code`, never on `w.message`.
+Renaming a warning code is a breaking change, so branch on `w.code`, never on `w.message`. In a
+strict parse the parse error's `code` is a fatal code or a warning code; give a `switch` over it a
+default branch.

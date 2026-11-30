@@ -25,11 +25,12 @@ from `toString()`.
 - Reading allergies (AL1, IAM), next of kin, diagnoses, insurance, medications, immunizations,
   appointments (SIU), documents (MDM), charges (DFT) and order timing (TQ1).
 - Patient merges and identity events (ADT A40 and the other MRG-carrying triggers).
-- Changing a field and re-sending the message (`setField`, then `toString()`).
+- Changing a field and re-sending the message (`withField`, then `toString()`).
 - Splitting a batch file or streaming a multi-GB feed one message at a time.
 - Vendor Z-segments and site-specific fields through profiles (8 built-in vendor profiles).
 - Checking a message against HL7's published structures, or against an interface spec you write.
-- Turning an HL7 datetime into an ISO string or a `Date` without inventing a timezone.
+- Turning an HL7 datetime into date parts for `@cosyte/dates`, without inventing a timezone.
+- Reading or writing the HL7 v2 XML encoding (`parseHL7Xml`, `toHl7Xml`).
 
 Use another skill when:
 
@@ -46,13 +47,14 @@ agent, and in Claude Code with the plugin, run it as `/cosyte:cosyte-hl7`. The s
 agent how to install the package:
 
 ```bash
-npm install @cosyte/hl7
+npm install --save-exact @cosyte/hl7
 # the README recommends pnpm
-pnpm add @cosyte/hl7
+pnpm add --save-exact @cosyte/hl7
 ```
 
 Node `>=22`. Dual ESM and CommonJS builds with type declarations for both. Zero runtime
-dependencies: it loads only the Node standard library.
+dependencies: it loads only the Node standard library. The README says to pin the exact version:
+below 1.0 a breaking change can ship in any release, so a caret range does not protect you.
 
 ## Example prompt
 
@@ -64,7 +66,7 @@ by code and position only.
 
 MSH|^~\&|ADTAPP|MAIN|LIS|REF|20260419101500||ADT^A01^ADT_A01|MSG00001|P|2.5
 EVN|A01|20260419101500
-PID|1||MRN12345^^^HOSP^MR||Doe^John^Q||19800115|M|||123 Main St^^Boston^MA^02101||^PRN^PH^^^617^5551212
+PID|1||MRN12345^^^HOSP^MR||Doe^John^Q||19800115|M|||123 Main St^^Boston^MA^02101||^PRN^PH^^^617^5550112
 PV1|1|I|ICU^101^A^HOSP|||||ATTEND^Smith^Jane^^^^MD|||||||||||VISIT001
 ```
 
@@ -83,7 +85,7 @@ import { parseHL7 } from "@cosyte/hl7";
 const raw =
   "MSH|^~\\&|ADTAPP|MAIN|LIS|REF|20260419101500||ADT^A01^ADT_A01|MSG00001|P|2.5\r" +
   "EVN|A01|20260419101500\r" +
-  "PID|1||MRN12345^^^HOSP^MR||Doe^John^Q||19800115|M|||123 Main St^^Boston^MA^02101||^PRN^PH^^^617^5551212\r" +
+  "PID|1||MRN12345^^^HOSP^MR||Doe^John^Q||19800115|M|||123 Main St^^Boston^MA^02101||^PRN^PH^^^617^5550112\r" +
   "PV1|1|I|ICU^101^A^HOSP|||||ATTEND^Smith^Jane^^^^MD|||||||||||VISIT001\r";
 
 const msg = parseHL7(raw);

@@ -1,13 +1,14 @@
 ---
-description: "Parse, build and frame ASTM lab analyzer messages in TypeScript with @cosyte/astm: E1394 / CLSI LIS02-A2 records (H, P, O, R, C, Q, M, S, L) and E1381 / CLSI LIS01-A2 framing with modulo-256 checksums and a pure ENQ, ACK, NAK, EOT receiver state machine. Use when a developer asks to parse ASTM from a lab instrument or analyzer, read result values, units, abnormal flags or result status from R records, split a stream into messages, decode STX/ETX framed bytes from a serial line or TCP socket, tell framed from raw transport, map a vendor local test code to LOINC through their own LIVD catalog, or emit spec-clean ASTM records and frames. For HL7 v2 lab results (ORU) use cosyte-hl7, for code systems and UCUM use cosyte-terminology, and for synthetic ASTM fixtures use cosyte-synth."
+description: "Parse, build and frame ASTM lab analyzer messages in TypeScript with @cosyte/astm: E1394 / CLSI LIS02-A2 records (H, P, O, R, C, Q, M, S, L) and E1381 / CLSI LIS01-A2 framing with modulo-256 checksums and a pure ENQ, ACK, NAK, EOT receiver state machine. Use when a developer asks to parse ASTM from a lab instrument or analyzer, read result values, units, abnormal flags or result status from R records, split a stream into messages, decode STX/ETX framed bytes from a serial line or TCP socket, tell framed from raw transport, map a vendor local test code to LOINC through their own LIVD catalog, or build and emit ASTM records and frames. For HL7 v2 lab results (ORU) use cosyte-hl7, for code systems and UCUM use cosyte-terminology, and for synthetic ASTM fixtures use cosyte-synth."
 alwaysApply: false
 ---
 <!-- Generated from skills/cosyte-astm/SKILL.md by scripts/build-cursor-rules.mjs. Edit the skill, not this file. -->
 
 # @cosyte/astm
 
-ASTM parser, serializer and builder for Node.js and TypeScript: lenient on parse, spec-clean on
-emit. It reads the delimiters each `H` header declares, decodes escapes before it splits a value,
+ASTM parser, serializer and builder for Node.js and TypeScript: lenient on parse, and the builder
+writes spec-clean records. It reads the delimiters each `H` header declares, decodes escapes before
+it splits a value,
 keeps the practice- and laboratory-assigned patient IDs distinct, and reports every tolerated
 deviation as a stable, value-free warning instead of returning a value the bytes do not carry.
 
@@ -20,7 +21,8 @@ deviation as a stable, value-free warning instead of returning a value the bytes
 - Decode framed bytes (`STX`, frame number, checksum, `ETX`/`ETB`) from a serial port or socket,
   tell framed from raw TCP traffic, or drive the `ENQ`/`ACK`/`NAK`/`EOT` receiver side yourself.
 - Map an analyzer's local test code to LOINC with a LIVD catalog you supply.
-- Emit canonical records or framed bytes; read an ASTM timestamp without inventing a timezone.
+- Build records or framed bytes, or write back what was read; read an ASTM timestamp without
+  inventing a timezone.
 
 Use another skill when: results arrive as HL7 v2 or over MLLP (cosyte-hl7, cosyte-mllp); you need
 code systems or UCUM (cosyte-terminology); you need synthetic ASTM fixtures (cosyte-synth); you
@@ -29,12 +31,14 @@ must de-identify data (cosyte-deid); you are unsure which package fits (cosyte).
 ## Install
 
 ```bash
-pnpm add @cosyte/astm
+pnpm add --save-exact @cosyte/astm
 # or
-npm install @cosyte/astm
+npm install --save-exact @cosyte/astm
 ```
 
-Node.js `>=22.0.0`; nothing below it is supported. Dual ESM and CJS (`dist/index.mjs`,
+The README says a caret range does not protect you below 1.0, where every release is a patch and a
+breaking change ships as one: pin the exact version. Node.js `>=22.0.0`; nothing below it is
+supported. Dual ESM and CJS (`dist/index.mjs`,
 `dist/index.cjs`, each with its own declarations) from one entry point, `@cosyte/astm`. Zero
 runtime dependencies, and the package imports no Node built-in.
 
@@ -98,10 +102,18 @@ Universal Test ID's fourth component.
   state machine returning `sendAck`, `sendNak`, `sendEot`, `deliverRecord` actions.
 - `defineLivdCatalog`, `applyLivd`: advisory LOINC annotations from your catalog.
 - `buildAstmMessage`, `serializeAstmRecords`, `composeAstmFrames`, `serializeFramedAstm`: emit.
-- `parseAstmDate`, `toObject`, `toISO`, `toDate`: timestamps without an assumed zone.
+  Since 0.2.0 the serializers write a parsed message as it was read, in the delimiter set it was
+  read with; pass `{ normalize: true }` for the canonical, re-escaped set.
+- `parseAstmDate`: timestamps without an assumed zone. Pass an `AstmDate` as it is to `toISO`,
+  `toInstant` or `validateParts` from `@cosyte/dates`.
 - `defineAstmProfile`, `astmProfiles`, `isSafetyCriticalCode`: vendor profiles behind a safety gate.
-- `AstmParseError`, `AstmStrictError`, `AstmFrameStrictError`, `AstmSerializeError`,
-  `AstmFrameEncodeError`; codes in `WARNING_CODES`, `FATAL_CODES`, `FRAME_WARNING_CODES`.
+- `AstmParseError`, `AstmSerializeError`, `AstmFrameEncodeError`; codes in `ASTM_WARNING_CODES`,
+  `ASTM_FATAL_CODES`, `FRAME_WARNING_CODES`. `strict: true` throws `AstmParseError` at the first
+  warning, with that warning's code; a code outside `ASTM_FATAL_CODES` is the warning strict mode
+  refused.
+- Deprecated in 0.2.0 and removed in the next minor release: `WARNING_CODES`, `FATAL_CODES`,
+  `FatalCode`, `WarningCode`, `toObject`, `toISO`, `toDate`, `ToDateOptions`,
+  `astmDateToLocalISO`. Removed in 0.2.0: `AstmStrictError` and `AstmFrameStrictError`.
 
 ## Limits and known defects
 
@@ -131,8 +143,10 @@ We have no known defects on our list for this version. The documentation pages
 - Protocol timers and retransmit timing are yours. Never ACK a frame the codec did not vouch for.
 - Delimiter forward scoping, the Latin-1 encoding and the reserved-byte set are this package's
   reading, not quotations of the paywalled standard; no citable source binds the status letters.
-- `toDate` returns `undefined` without `assumeOffsetMinutes`. Prefer `toISO` to
-  `astmDateToLocalISO`, which still renders impossible dates such as `"1988-13-01"`.
+- `@cosyte/dates` refuses an instant without a stated offset, and throws a coded error for a date
+  that is not on the calendar. Do not use the deprecated `astmDateToLocalISO`, which still renders
+  impossible dates such as `"1988-13-01"`.
+- The empty-input code is `ASTM_EMPTY_INPUT` since 0.2.0 (it was `EMPTY_INPUT`).
 - Frame emit refuses characters above `U+00FF` and raw `STX`, `ETB` or `ETX` bytes.
 
 ## PHI handling
