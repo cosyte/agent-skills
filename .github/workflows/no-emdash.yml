@@ -1,0 +1,64 @@
+name: Em-dash gate (messages)
+
+# Scans a pull request's title, body and commit messages for an em dash or an en dash. A squash
+# merge writes the title and body into the commit on main, so they are checked like any file.
+#
+# The tracked-file half of the gate is a step of the `check` job in ci.yml, which is required. This
+# workflow holds only the message half, `no-emdash-messages`, and it MUST NEVER BECOME A REQUIRED
+# CHECK: Dependabot pastes upstream release notes into a pull request body, dashes included, and a
+# required check would block the bump on text nobody here wrote. It still goes red on such a body,
+# so edit the dash out before merging.
+#
+# A workflow of its own because of the trigger: the scan needs the `edited` activity type, so a
+# title or body edited after the last push is checked again, and ci.yml should not rerun on every
+# edit of a description.
+#
+# The gate is the `no-emdash` command of @cosyte/script-utils, run through npx at the exact version
+# ci.yml uses, since this repository has no package.json. Move the two together.
+
+on:
+  pull_request:
+    branches: [main]
+    # `edited` is deliberate. See the note above.
+    types: [opened, synchronize, reopened, edited]
+
+# No concurrency group. A push and an edit can arrive together, and a run a group cancels reports as
+# failed. Each run takes seconds, so every one finishes and the newest result stands.
+
+permissions:
+  contents: read
+
+jobs:
+  no-emdash-messages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: the step below reads the pull request's commit range, and a shallow clone
+          # does not hold the base commit.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      # Collect first, scan second, under `set -euo pipefail`, so a failed `git log` fails the step
+      # instead of hiding behind a clean title and body. The title and body arrive through env and
+      # are never interpolated into the script, so a description cannot inject shell.
+      - name: Check the pull request title, body and commit messages
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          {
+            printf '%s\n' "$PR_TITLE"
+            printf '%s\n' "$PR_BODY"
+            git log --format=%B "$BASE_SHA..$HEAD_SHA"
+          } > "$RUNNER_TEMP/pr-messages.txt"
+          npx -y @cosyte/script-utils@0.1.16 no-emdash --stdin "the pull request title, body, or commit messages" \
+            < "$RUNNER_TEMP/pr-messages.txt"
