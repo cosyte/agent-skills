@@ -106,7 +106,9 @@ true 0
   tolerated on `resource.warnings` (`{ code, message, position: { expression } }`).
   `nodesEquivalent` compares JSON-read and XML-read models.
 - `FhirDecimal`, `FhirInteger64`, `decimal()`, `integer64()`: exact-text numbers. A value factory
-  refuses bad input with `FhirValueError` (`FHIR_VALUE_ERROR_CODES`).
+  refuses bad input with `FhirValueError` (`FHIR_VALUE_ERROR_CODES`). Since 0.2.1 `toBigInt()` on a
+  decimal with a huge exponent throws it too (`FHIR_DECIMAL_NOT_INTEGER` or `FHIR_DECIMAL_TOO_LARGE`),
+  never a native `RangeError`.
 - `validateResource(resource, options?)`: `{ valid, issues, toOperationOutcome() }`, with `profiles`
   from `loadStructureDefinition` or `defineFhirProfile` and an optional `terminology` service
   (`FhirTerminologyService`, the shapes of `@cosyte/terminology`).
@@ -129,7 +131,7 @@ true 0
 
 - **`resolvePath` does not flatten a repeating last segment.** It flattens repeating elements it
   walks through, but when the final segment repeats it returns the list node itself
-  (`kind: "list"`, members on `.items`). This holds in 0.2.0, and its JSDoc says so. On a
+  (`kind: "list"`, members on `.items`). This holds in 0.2.1, and its JSDoc says so. On a
   Patient with two names, `name` and `name.given` return list nodes while `name.family` returns two
   values. Flatten with `isList` as in the example. `pathExists` is unaffected.
 - FHIR R4 (`4.0.1`) only. R5 and DSTU2 can be read but are not validated against their own

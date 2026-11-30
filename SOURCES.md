@@ -91,7 +91,7 @@ name says it is deprecated. The `cosyte-synth` blocks ran with `@cosyte/synth` 0
 | `@cosyte/hl7` | 0.2.0 | cosyte-hl7 | https://docs.cosyte.com/hl7/intro |
 | `@cosyte/mllp` | 0.1.17 | cosyte-mllp | https://docs.cosyte.com/mllp/intro |
 | `@cosyte/x12` | 0.2.0 | cosyte-x12 | https://docs.cosyte.com/x12/intro |
-| `@cosyte/fhir` | 0.2.0 | cosyte-fhir | https://docs.cosyte.com/fhir/intro |
+| `@cosyte/fhir` | 0.2.1 | cosyte-fhir | https://docs.cosyte.com/fhir/intro |
 | `@cosyte/ccda` | 0.2.0 | cosyte-ccda | https://docs.cosyte.com/ccda/intro |
 | `@cosyte/dicom` | 0.2.1 | cosyte-dicom | https://docs.cosyte.com/dicom/intro |
 | `@cosyte/ncpdp` | 0.2.0 | cosyte-ncpdp | https://docs.cosyte.com/ncpdp/intro |
@@ -111,7 +111,7 @@ the version named, by reading the declarations and running the package, and its 
 | Package | Defect stated in the skill | Evidence in the published package |
 | --- | --- | --- |
 | `@cosyte/ccda` 0.2.0 | `HumanName.text` runs name parts together | the `HumanName` declaration in `dist/index.d.ts` says `text` is the element's full trimmed text, run together on a structured name |
-| `@cosyte/fhir` 0.2.0 | `resolvePath` returns a repeating last segment as one list node | `resolvePath(observation, "code.coding")` returns one node of kind `list` |
+| `@cosyte/fhir` 0.2.1 | `resolvePath` returns a repeating last segment as one list node | `resolvePath(observation, "code.coding")` returns one node of kind `list` |
 
 Fixed since the skills were first written, and taken out of them: `@cosyte/x12` 0.1.3 corrected the
 two JSDoc comments that gave the 835 balance with the wrong PLB sign (`dist/index.d.ts` now
