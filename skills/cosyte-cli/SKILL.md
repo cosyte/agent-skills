@@ -4,7 +4,7 @@ description: "Runs the cosyte command line from @cosyte/cli and its cosyte-mcp M
 license: MIT
 metadata:
   package: "@cosyte/cli"
-  version: "0.1.8"
+  version: "0.2.0"
   docs: "https://docs.cosyte.com/cli/intro"
 ---
 
@@ -31,6 +31,8 @@ skills.
 
 ```bash
 npm install -g @cosyte/cli
+# or, in a project, pinned to the exact version
+npm install --save-exact @cosyte/cli
 ```
 
 Or without installing:
@@ -42,12 +44,14 @@ npx --package @cosyte/cli cosyte inspect message.hl7   # value-free summary
 Node 22.0.0 or later (the package's `engines` field), tested on 22, 24 and 26. The short form
 `npx @cosyte/cli ...` does not work: the package ships two executables, `cosyte` and `cosyte-mcp`,
 so `npx` needs `--package`. Versions 0.0.1 and 0.0.2 are published but cannot be installed (they
-fail with `ENOENT` on a `vendor/*.tgz` path) and re-running will not help; install the current
-release (0.1.8 when we wrote this). Hard dependencies are
-`@cosyte/hl7` and `@cosyte/terminology`; the other parsers, `@cosyte/deid`, `@cosyte/transform`,
-`@cosyte/fhir` (since 0.1.6) and the MCP SDK are optional dependencies, so install with optional
-dependencies (the npm default). Every `@cosyte` range is `^0.1.0`, so the CLI runs the 0.1 line of
-`@cosyte/deid` and `@cosyte/transform`, not their 0.2 releases. A command whose library is missing
+fail with `ENOENT` on a `vendor/*.tgz` path) and re-running will not help; install the 0.2 line.
+The README says to pin the exact version: below 1.0 a break can ship in a patch release. Hard
+dependencies are `@cosyte/hl7` and `@cosyte/terminology` (`^0.2.0`); the other parsers (`^0.2.0`,
+`@cosyte/mllp` `^0.1.17`), `@cosyte/deid` (`^0.2.20`), `@cosyte/transform` (`^0.3.0`) and the MCP
+SDK are optional dependencies, so install with optional dependencies (the npm default). The CLI
+takes the 0.2 lines of `@cosyte/hl7`, `@cosyte/fhir` and `@cosyte/ccda` and nothing older, so a
+project that also depends on one of them directly moves it to 0.2 in the same change. A command
+whose library is missing
 exits `69` with `CLI_PARSER_UNAVAILABLE`; an install without the MCP SDK runs every command but
 `cosyte mcp` and `cosyte-mcp`, which exit `69` naming `@modelcontextprotocol/sdk`.
 
@@ -60,7 +64,7 @@ printf 'MSH|^~\\&|SENDINGAPP|SENDINGFAC|RECEIVINGAPP|RECEIVINGFAC|20240101120000
 
 cosyte parse message.hl7 > parsed.json            # format autodetected, typed JSON; it holds field values, so write it to a file, not the terminal
 cosyte inspect message.hl7                        # value-free summary: type, version, segment counts
-cosyte validate message.hl7; echo $?              # 0 valid, 1 invalid, 65 unparseable
+cosyte validate message.hl7; echo $?              # 0 valid, 1 invalid, 65 unparseable (0 here)
 cosyte convert message.hl7 --to fhir > bundle.json  # a FHIR message Bundle, written to a file for the same reason
 ```
 
@@ -89,8 +93,12 @@ Commands:
 
 - `cosyte parse <file|->`: autodetect and print `{ format, model, warnings }`. `--format` accepts
   `hl7 | fhir | x12 | astm | ncpdp | ccda | dicom | mllp`. An MLLP stream, or any input with
-  `--ndjson`, streams NDJSON with per-record isolation. Input limit 64 MiB.
-- `cosyte validate`: the wrapped library's own verdict in the exit code; `--json`, `--quiet`.
+  `--ndjson`, streams NDJSON with per-record isolation. Input limit 64 MiB. Since 0.2.0 a FHIR
+  warning has the shape every other format's has, `{ code, position: { expression } }`, with no
+  `severity`.
+- `cosyte validate`: the wrapped library's own verdict in the exit code; `--json`, `--quiet`. A
+  finding from reading a FHIR resource has severity `warning` since 0.2.0, where some were
+  `information`; the verdict and the exit code are unchanged.
 - `cosyte inspect`: value-free structural summary.
 - `cosyte fmt`: canonical re-serialization; no partial output on unparseable input.
 - `cosyte convert <file> --to fhir`: HL7 v2 to FHIR R4 through `@cosyte/transform`. An
@@ -104,14 +112,22 @@ Commands:
 Exit codes: `0` success or valid, `1` invalid or de-identification incomplete, `2` usage, `65` data
 error, `66` no input, `69` unavailable, `70` internal error, `74` output stream closed early.
 
+Codes: the `CLI_*` codes and the exit codes did not change in 0.2.0. A code passed through from a
+wrapped library (in `warnings[].code`, `findings[].code`, the parenthesized code after
+`CLI_PARSE_FAILED`, and a failed record's `error`) carries that library's prefix:
+`HL7_NO_MSH_SEGMENT`, `FHIR_MALFORMED_JSON`, `FHIR_DECIMAL_PRECISION_AT_RISK`,
+`CCDA_NOT_WELL_FORMED_XML`, `ASTM_EMPTY_INPUT`, `NCPDP_TELECOM_EMPTY_INPUT`, `DICOM_NOT_PART_10`.
+Update a script or `jq` filter that matched the unprefixed name.
+
 MCP tools: `parse`, `validate`, `inspect`, `convert`. Each result carries `ok`, `status`
 (`success`, `verdict` or `failed`), `exit`, a stable `code` on failure, and the payload under `data`;
 every tool publishes an `outputSchema`. A parsed-but-invalid `validate` is a successful call that
 reports the verdict.
 
-Programmatic: the `.` entry exports `run`, `detectFormat`, `EXIT`, `CLI_CODES`, `resolveInput` and
-one function per command (`parseCommand`, `validateCommand`, `inspectCommand`, `fmtCommand`,
-`convertCommand`, `mapCodesCommand`, `redactCommand`, plus `convertOutcome`). The `@cosyte/cli/mcp`
+Programmatic: the `.` entry exports `run`, `detectFormat`, `EXIT`, `CLI_CODES`, `resolveInput`,
+`parseFormat`, `validateFormat` and one function per command (`parseCommand`, `validateCommand`,
+`inspectCommand`, `fmtCommand`, `convertCommand`, `mapCodesCommand`, `redactCommand`, plus
+`convertOutcome`). The `@cosyte/cli/mcp`
 subpath exports `createMcpServer`, `startStdioServer`, `dispatchTool` and `TOOL_DEFS`. The README
 defers their shapes to the docs, so read the docs before calling them.
 
@@ -121,21 +137,29 @@ defers their shapes to the docs, so read the docs before calling them.
   inspect and validate only. `mllp`: parse and inspect only. A deferred cell is
   `CLI_FORMAT_UNSUPPORTED`, never a fake result.
 - `--profile` on `validate` is reserved: no profiles are bundled, so it exits `69`.
-- `convert` has one target, `--to fhir`, and the mapping is `@cosyte/transform`'s own, from its 0.1
-  line (see cosyte-transform for that library's limits). On the 0.1 line PID-10, 15, 19, 22, 29 and
-  30 are dropped from the Patient with no issue, and the telecom issue is always located at
-  `PID.13`; 0.2.0 added the issues. Never read a converted Patient with no `deceased[x]` as alive.
+- `convert` has one target, `--to fhir`, and the mapping is `@cosyte/transform` 0.3's own (see
+  cosyte-transform for that library's limits). A valued PID-10, 15, 19, 22, 29 or 30 is not carried
+  into the Patient and is reported as an `information` `TRANSFORM_ELEMENT_DROPPED` at its own
+  location, which does not change the exit code. Never read a converted Patient with no
+  `deceased[x]` as alive.
 - `redact` refuses `astm`, `mllp` and `ncpdp` (exit `69`, no adapter) and `dicom` (exit `65`, binary
   output on a text stdout). With the library's default policy, an HL7 visit number (`PV1-19`) or a
   placer or filler order number is blocked, so the whole run exits `1` with `CLI_DEID_INCOMPLETE`
-  and nothing on stdout. Many real ADT messages carry `PV1-19`. Always check the exit code before
-  using the output file. Surrogates use a per-run ephemeral key, so they are not stable across runs.
+  and nothing on stdout. Many real ADT messages carry `PV1-19`. X12 input is refused the same way for
+  a value the library cannot place (an unrecognized code, a value of the wrong shape, a segment it
+  has no shape for). Always check the exit code before using the output file. Surrogates use a
+  per-run ephemeral key, so they are not stable across runs. `redact` passes the library no policy,
+  so its defaults apply: with `@cosyte/deid` 0.2.20 the display text beside a code is removed and
+  the code kept.
 - Autodetection is conservative: an ambiguous input is a data error asking for `--format`.
 - With `parse` on a stream, records reach stdout as they parse, so a later refusal can follow
   partial output. The exit code, not the output, says whether the run completed.
 - An MLLP stream that ends on a frame's FS byte without the closing CR is refused as truncated
-  (`CLI_PARSE_FAILED`, exit `65`) by `parse`, `inspect` and `deframeMllp` (since 0.1.8); before, that
-  last frame was dropped with exit `0`.
+  (`CLI_PARSE_FAILED`, exit `65`) by `parse`, `inspect` and `deframeMllp`. Since 0.2.0 a frame with
+  a start byte (`VT`) inside it is refused whole by `parse` and `inspect` (`CLI_PARSE_FAILED` with
+  `(MLLP_PAYLOAD_CONTAINS_VT)`, exit `65`), where it used to exit `0` with `MLLP_TRAILING_BYTES`.
+- A consumer that closes stdout early (`| head`) makes the run exit `74` with
+  `CLI_OUTPUT_WRITE_FAILED`.
 
 ## PHI handling
 

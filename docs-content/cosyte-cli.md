@@ -37,6 +37,8 @@ agent how to install the package:
 
 ```bash
 npm install -g @cosyte/cli
+# or, in a project, pinned to the exact version
+npm install --save-exact @cosyte/cli
 ```
 
 Or without installing:
@@ -48,12 +50,14 @@ npx --package @cosyte/cli cosyte inspect message.hl7   # value-free summary
 Node 22.0.0 or later (the package's `engines` field), tested on 22, 24 and 26. The short form
 `npx @cosyte/cli ...` does not work: the package ships two executables, `cosyte` and `cosyte-mcp`,
 so `npx` needs `--package`. Versions 0.0.1 and 0.0.2 are published but cannot be installed (they
-fail with `ENOENT` on a `vendor/*.tgz` path) and re-running will not help; install the current
-release (0.1.8 when we wrote this). Hard dependencies are
-`@cosyte/hl7` and `@cosyte/terminology`; the other parsers, `@cosyte/deid`, `@cosyte/transform`,
-`@cosyte/fhir` (since 0.1.6) and the MCP SDK are optional dependencies, so install with optional
-dependencies (the npm default). Every `@cosyte` range is `^0.1.0`, so the CLI runs the 0.1 line of
-`@cosyte/deid` and `@cosyte/transform`, not their 0.2 releases. A command whose library is missing
+fail with `ENOENT` on a `vendor/*.tgz` path) and re-running will not help; install the 0.2 line.
+The README says to pin the exact version: below 1.0 a break can ship in a patch release. Hard
+dependencies are `@cosyte/hl7` and `@cosyte/terminology` (`^0.2.0`); the other parsers (`^0.2.0`,
+`@cosyte/mllp` `^0.1.17`), `@cosyte/deid` (`^0.2.20`), `@cosyte/transform` (`^0.3.0`) and the MCP
+SDK are optional dependencies, so install with optional dependencies (the npm default). The CLI
+takes the 0.2 lines of `@cosyte/hl7`, `@cosyte/fhir` and `@cosyte/ccda` and nothing older, so a
+project that also depends on one of them directly moves it to 0.2 in the same change. A command
+whose library is missing
 exits `69` with `CLI_PARSER_UNAVAILABLE`; an install without the MCP SDK runs every command but
 `cosyte mcp` and `cosyte-mcp`, which exit `69` naming `@modelcontextprotocol/sdk`.
 
@@ -77,7 +81,7 @@ printf 'MSH|^~\\&|SENDINGAPP|SENDINGFAC|RECEIVINGAPP|RECEIVINGFAC|20240101120000
 
 cosyte parse message.hl7 > parsed.json            # format autodetected, typed JSON; it holds field values, so write it to a file, not the terminal
 cosyte inspect message.hl7                        # value-free summary: type, version, segment counts
-cosyte validate message.hl7; echo $?              # 0 valid, 1 invalid, 65 unparseable
+cosyte validate message.hl7; echo $?              # 0 valid, 1 invalid, 65 unparseable (0 here)
 cosyte convert message.hl7 --to fhir > bundle.json  # a FHIR message Bundle, written to a file for the same reason
 ```
 
