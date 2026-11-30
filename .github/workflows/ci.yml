@@ -43,19 +43,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npx -y @cosyte/script-utils@0.1.16 phi-scan
+          npx -y @cosyte/script-utils@0.1.19 phi-scan
           mapfile -t markdown < <(git ls-files -- '*.md')
           if [ "${#markdown[@]}" -eq 0 ]; then
             echo "::error::no tracked Markdown file found"
             exit 1
           fi
-          npx -y @cosyte/script-utils@0.1.16 phi-scan "${markdown[@]}"
+          npx -y @cosyte/script-utils@0.1.19 phi-scan "${markdown[@]}"
 
       - name: No em or en dash in tracked files and their names
-        run: npx -y @cosyte/script-utils@0.1.16 no-emdash
+        run: npx -y @cosyte/script-utils@0.1.19 no-emdash
 
       - name: CLAUDE.md card
-        run: npx -y @cosyte/script-utils@0.1.16 claude-card
+        run: npx -y @cosyte/script-utils@0.1.19 claude-card
 
       - name: Check skills, rules and prose (snapshot)
         run: node scripts/check.mjs

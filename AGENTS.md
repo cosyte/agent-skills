@@ -65,10 +65,10 @@ Run these from the repository root before you push, in the order CI runs them.
 The `check` job of `ci.yml`:
 
 ```sh
-npx -y @cosyte/script-utils@0.1.16 phi-scan
-npx -y @cosyte/script-utils@0.1.16 phi-scan $(git ls-files -- '*.md')
-npx -y @cosyte/script-utils@0.1.16 no-emdash
-npx -y @cosyte/script-utils@0.1.16 claude-card
+npx -y @cosyte/script-utils@0.1.19 phi-scan
+npx -y @cosyte/script-utils@0.1.19 phi-scan $(git ls-files -- '*.md')
+npx -y @cosyte/script-utils@0.1.19 no-emdash
+npx -y @cosyte/script-utils@0.1.19 claude-card
 node scripts/check.mjs
 node scripts/check.mjs --live
 ```
