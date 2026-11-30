@@ -4,7 +4,7 @@ description: "Validates and converts the date parts that the @cosyte parsers ret
 license: MIT
 metadata:
   package: "@cosyte/dates"
-  version: "0.2.0"
+  version: "0.2.1"
   docs: "https://docs.cosyte.com/dates/intro"
 ---
 
@@ -145,7 +145,8 @@ From the README: a date of birth is PHI. The package writes nothing anywhere (no
 files or network, nothing to stdout or stderr), retains nothing between calls, and refuses rather
 than guesses. No diagnostic quotes the value: a message names the component at fault, the rule it
 broke and the range the contract gives it. An `AmbiguousLocalTimeError` names the zone you passed,
-and an unknown `timeZone` option is quoted back. Log the issue or error `code`.
+and an unknown `timeZone` option is quoted back only when it is printable ASCII text of at most 64
+characters; any other value is withheld whole (since 0.2.1). Log the issue or error `code`.
 
 Use invented dates in tests and examples. Never paste real patient data into prompts, fixtures or
 logs.
