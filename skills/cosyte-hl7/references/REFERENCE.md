@@ -1,4 +1,4 @@
-# @cosyte/hl7 reference (0.2.0)
+# @cosyte/hl7 reference (0.2.1)
 
 Cookbook recipes and code tables drawn from the type declarations and the package documentation
 (the access patterns, cookbook, profiles, and warning and fatal codes pages the README links).
@@ -243,7 +243,7 @@ console.log(outbound.length);
 `withSegment(name, fields)`, `withoutSegment(type, occurrence?)` and
 `withComposite(path, kind, value)` complete the write surface; each returns a new message that
 shares the segments it did not touch. The 0.1 methods `setField`, `addSegment`, `removeSegment`
-and `setComposite` still change the message in place in 0.2.0, deprecated, and are removed in the
+and `setComposite` still change the message in place in 0.2.1, deprecated, and are removed in the
 next minor release. `toString()` joins segments with a carriage return, writes MSH-1 and MSH-2 as
 the message's own encoding characters, and re-escapes every field. `toBytes()` writes the message in
 the character set MSH-18 declares and throws `Hl7EncodeError` for a character that set cannot

@@ -88,7 +88,7 @@ name says it is deprecated. The `cosyte-synth` blocks ran with `@cosyte/synth` 0
 
 | Package | Version read | Skill | Documentation |
 | --- | --- | --- | --- |
-| `@cosyte/hl7` | 0.2.0 | cosyte-hl7 | https://docs.cosyte.com/hl7/intro |
+| `@cosyte/hl7` | 0.2.1 | cosyte-hl7 | https://docs.cosyte.com/hl7/intro |
 | `@cosyte/mllp` | 0.1.17 | cosyte-mllp | https://docs.cosyte.com/mllp/intro |
 | `@cosyte/x12` | 0.2.0 | cosyte-x12 | https://docs.cosyte.com/x12/intro |
 | `@cosyte/fhir` | 0.2.1 | cosyte-fhir | https://docs.cosyte.com/fhir/intro |
