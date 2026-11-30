@@ -98,7 +98,7 @@ name says it is deprecated. The `cosyte-synth` blocks ran with `@cosyte/synth` 0
 | `@cosyte/astm` | 0.2.0 | cosyte-astm | https://docs.cosyte.com/astm/intro |
 | `@cosyte/terminology` | 0.2.0 | cosyte-terminology | https://docs.cosyte.com/terminology/intro |
 | `@cosyte/transform` | 0.3.0 | cosyte-transform | https://docs.cosyte.com/transform/intro |
-| `@cosyte/deid` | 0.2.20 | cosyte-deid | https://docs.cosyte.com/deid/intro |
+| `@cosyte/deid` | 0.2.21 | cosyte-deid | https://docs.cosyte.com/deid/intro |
 | `@cosyte/synth` | 0.1.16 | cosyte-synth | https://docs.cosyte.com/synth/intro |
 | `@cosyte/cli` | 0.2.0 | cosyte-cli | https://docs.cosyte.com/cli/intro |
 | `@cosyte/dates` | 0.2.1 | cosyte-dates | https://docs.cosyte.com/dates/intro |

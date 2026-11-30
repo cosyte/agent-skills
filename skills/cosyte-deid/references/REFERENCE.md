@@ -1,6 +1,6 @@
 # @cosyte/deid reference
 
-Fuller detail for the `cosyte-deid` skill. Version read: `0.2.20`. Facts come from the published README
+Fuller detail for the `cosyte-deid` skill. Version read: `0.2.21`. Facts come from the published README
 and type declarations. Read the README's "Known limitations and honesty" section and the limitations
 document it links before relying on this library for anything that leaves your control. Nothing here
 says an output is de-identified: the library's own label is "Safe-Harbor-transformed per the configured
@@ -56,7 +56,11 @@ values are retained untouched (the over-scrub guard).
   are replaced, with every reference still resolving inside the document. A key R4 does not define at
   its position, or a value of a shape it does not define there, is blocked. A Device's serial and lot
   numbers, identifiers and UDI carrier values are removed. Embedded content (an `Attachment.data` or
-  `.url`, `Binary.data`) is removed unless `keepEmbeddedContent` names its kind.
+  `.url`, `Binary.data`) is removed unless `keepEmbeddedContent` names its kind. Since 0.2.21 a bare
+  string or a nested list among the objects of an extension list, and each key of a primitive's
+  `_`-sibling that `@cosyte/fhir` drops (`Patient._birthDate.extension`; from `deidentifyFhirJson`, or
+  `deidentifyFhir` given `parseIssues`), gets a blocked manifest row with no value; a bare string in
+  an `address` list that also holds an object gets one blocked `OTHER_UNIQUE_ID` row rather than two.
 - **X12 (005010)**: `NM1` patient-side parties, employers (entity code `36`), unknown entity codes
   (blocked), `N3` / `N4`, `DMG-02`, `DTP-03`, `DTM-02`, `PER`, `REF` by qualifier, `CLM-01` / `CLP-01`,
   `SBR-03` / `SBR-04`. Recognized provider and payer organizations and clinical / financial segments
@@ -268,7 +272,7 @@ re-scan it.
 | --- | --- |
 | `EMPTY_INPUT` | The input model was null or undefined, or carried no locus list |
 | `DEID_NO_KEY` | A keyed transform was needed and no key (or no per-patient scope for date-shift) was supplied; there is never an unkeyed fallback |
-| `DEID_POLICY_INVALID` | A policy claiming `safe-harbor` assigns a transform derived from the category's own value, is asked to retain an identifying locus or to keep display text, or names a DICOM Annex E option; or an unpublished transform name |
+| `DEID_POLICY_INVALID` | A policy claiming `safe-harbor` assigns a transform derived from the category's own value, is asked to retain an identifying locus or to keep display text, or names a DICOM Annex E option; or an unpublished transform name; or an `options` argument that is not an object (`null`, a string, a number), since 0.2.21 |
 | `DEID_CONTEXT_INVALID` | A context parameter that would silently weaken the result, such as `maxShiftDays` flooring to 0 |
 | `DEID_PROFILE_INVALID` | A derived profile would weaken a category of its base |
 | `DEID_OUTPUT_INVALID` | The transformed document could not be re-serialized or no longer round-trips through its parser |
